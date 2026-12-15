@@ -3,7 +3,7 @@
 # Dev signing only — use a private upload keystore for Play Store.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-3.0.0}"
+VERSION="${VERSION:-4.0.0}"
 TOOLS="${ANDROID_TOOLS:-$HOME/workspace/tools/android}"
 export JAVA_HOME="${JAVA_HOME:-$(ls -d "$TOOLS"/jdk-*/ | head -1)}"
 export PATH="$JAVA_HOME/bin:$PATH"

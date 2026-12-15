@@ -1,5 +1,13 @@
 # Alien Season — upgrade ideas & roadmap
 
+## Shipped in v4.0.0 (weekly-loop premium UI + fictional roster)
+- MLS-inspired original UI: 3-step creation (Identity/Origin/Destiny),
+  intro sequence, HUD, Home/Studio/World/Social-Apps/Settings
+- Weekly loop + Week in Review carousel + inbox mail + Artist Wrap
+- Fictional roster (27 invented archetype artists, Bedroom → Iconic),
+  feature requests/offers with fees, splits and chemistry, live rankings
+- Destiny lifespan plans enforced; energy/cooldown/diminishing-return balance
+
 ## Shipped in v1.1.0 (premium cleanup)
 - Premium visual pass: animated vinyl + equalizer hero, glass cards, gradient
   design system, energy pips, confetti, richer WebAudio jingles, haptics,

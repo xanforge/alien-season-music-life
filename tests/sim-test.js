@@ -10,6 +10,7 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/systems.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/mls.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -51,4 +52,40 @@ if(run("recommendations().length")<1)throw new Error("recommendations missing");
 if(run("SYS().timeline.length")<1)throw new Error("timeline missing");
 if(run("ACHIEVEMENTS.length")<40)throw new Error("v3 achievements missing");
 if(run("QUESTS.length")<22)throw new Error("v3 quests missing");
+// v4.0 MLS layer: weekly loop, inbox, roster, features, destiny, tiers
+const mlscheck=run(`(()=>{S.alive=true;S.age=24;S.fame=42;S.fans=Math.max(S.fans,90000);S.cash+=500000;
+  const m=MLS();m.energy=100;m.week=1;
+  const rosterBefore=m.roster.length;
+  let reviews=0;for(let i=0;i<10;i++){const r=nextWeek(true);if(r)reviews++}
+  const mailBefore=m.inbox.length;
+  sendMail("🎁","Wavely","Test Wrap","body","wrapped");
+  const bedroom=m.roster.find(a=>tierFor(a.fame,a.fans)==="Bedroom");
+  const iconic=m.roster.find(a=>tierFor(a.fame,a.fans)==="Iconic");
+  m.pendingFeature={id:bedroom.id,name:bedroom.name,fee:100,split:8,tier:"Bedroom"};
+  const songsBefore=S.songs.length;S.energy=4;m.energy=100;
+  release("single",{title:"Feature Test"});
+  const featRec=S.songs[0];
+  const tier=tierFor(S.fame,S.fans),rank=playerRank();
+  return JSON.stringify({reviews,week:m.week,energy:m.energy,roster:rosterBefore,
+    rosterNow:m.roster.length,mail:mailBefore,inbox:m.inbox.length,unread:unreadMail(),
+    bedroom:bedroom.name,iconic:iconic?iconic.name:null,featuresDone:m.featuresDone,
+    featCollab:featRec.collab,pending:!!m.pendingFeature,tier,rank:rank.rank,of:rank.of,
+    apps:APPS.length,origins:ORIGINS.length,destinies:DESTINIES.length})})()`);
+console.log("mls:",mlscheck);
+const mlsObj=JSON.parse(mlscheck);
+if(mlsObj.reviews!==10)throw new Error("weekly loop failed");
+if(mlsObj.roster<24)throw new Error("roster missing");
+if(!mlsObj.iconic)throw new Error("no iconic roster artist");
+if(mlsObj.featuresDone<1||!mlsObj.featCollab)throw new Error("feature system failed");
+if(mlsObj.pending)throw new Error("pending feature not consumed");
+if(mlsObj.apps<16)throw new Error("apps missing");
+if(run("ACHIEVEMENTS.length")<45)throw new Error("v4 achievements missing");
+if(run("QUESTS.length")<25)throw new Error("v4 quests missing");
+// destiny: 27 club forces final encore at 27
+run(`S.alive=true;S.age=26;MLS().destiny="club27";ageUp();if(window._event)chooseEvent(0);`);
+if(run("S.alive")!==false)throw new Error("27 club destiny failed");
+console.log("destiny: 27 club enforced at",run("S.age"));
+// old-save migration: strip mls/x/sys and reload fields
+run(`S.alive=true;delete S.mls;MLS();`);
+if(run("MLS().roster.length")<24)throw new Error("old save migration failed");
 console.log("SIM_TEST_OK");

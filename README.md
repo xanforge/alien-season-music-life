@@ -18,6 +18,29 @@ name to the next generation.
 
 ## Features
 
+### v4.0 — Weekly-loop premium UI + fictional roster
+- **3-step artist creation**: Identity (stage name, fanbase name, presentation,
+  avatar/photo) → Origin (genre, region, start year/age, origin-story cards)
+  → Destiny (lifespan plan: Natural / 27 Club / Tragic Legend / Exact Age,
+  four difficulties, career preview), then a cinematic intro sequence
+- **Weekly loop**: Finish Next Week, 100⚡ energy (actions cost 25, +50/week),
+  cooldowns + diminishing returns, weekly catalogue streams/revenue, buzz,
+  news ticker, and a **Week in Review** analytics carousel
+- **Inbox mail system**: feature offers, playlist adds, interview invites,
+  fan mail, chart movement and your yearly Artist Wrap
+- **Home / Studio / World / Social-Apps / Settings** navigation with HUD
+  (date, cash, energy, inbox badge), career-tier stage card and reach globe
+- **Fictional artist roster**: 27 invented artists across archetypes
+  (Bedroom Dreamer → Living Legend) in six tiers — Bedroom, Rising, Buzzing,
+  Established, Superstar, Iconic — evolving weekly, retiring, and being
+  replaced by newcomers. **Feature system**: request features (fee + royalty
+  split + chemistry), accept incoming feature offers, climb the rankings.
+  No real artist names or likenesses anywhere
+- 17 original in-game apps (streaming, charts, social, critics, magazine,
+  net-worth ledger), World hub (touring, label, awards, charts, jobs,
+  festivals, management, cinema, investments…), grouped Settings
+- 45 achievements, 25 quests; old saves migrate; still fully offline
+
 ### v3.0 — Premium interface + full systems upgrade
 - **Artist Command Center**: overall S–E rating, annual focus (Craft/Fame/
   Money/Health/Family/Empire), smart recommendations and risk level

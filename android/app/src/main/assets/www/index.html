@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070711">
-<meta name="description" content="Alien Season — an original music life simulation. Live a whole life, build a catalogue, chase charts, tours, labels and legacy.">
+<meta name="theme-color" content="#050505">
+<meta name="description" content="Alien Season — an original music life simulation. Create your star, live week by week, make hits, build a fanbase, become a legend.">
 <title>Alien Season — Music Life Sim</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true"><i></i></span><div><strong>ALIEN SEASON</strong><small>Music Life Sim · v3.0</small></div></div><span class="offline-pill"><i></i>Offline ready</span>
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i></span><div><strong>ALIEN SEASON</strong><small>Music Life Sim · v4.0</small></div></div><span class="offline-pill"><i></i>Offline ready</span>
     <div class="top-actions">
       <button id="installBtn" class="ghost hidden">Install</button>
       <button id="soundBtn" class="ghost" aria-label="Toggle sound">♪</button>
@@ -23,66 +23,122 @@
   </header>
 
   <main>
+    <!-- ============ CREATE YOUR STAR ============ -->
     <section id="createScreen" class="screen">
-      <div class="hero">
-        <p class="eyebrow">THE PREMIUM MUSIC LIFE SIMULATOR</p>
-        <h1>Live the life.<br><span>Make the catalogue.</span></h1>
-        <p>An original life-and-music simulation: grow up, train your craft, release records, read contracts, tour, build relationships, survive fame — and decide what your name means after the final encore.</p>
-        <div class="hero-visual"><div class="vinyl" aria-hidden="true"></div>
-          <div class="hero-dashboard"><div class="mini-head"><span>NOW BUILDING</span><b>YOUR ERA</b></div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mini-bars" aria-hidden="true"><span style="--w:82%"><b>Craft</b></span><span style="--w:64%"><b>Momentum</b></span><span style="--w:91%"><b>Legacy</b></span></div>
-          <div class="hero-stats"><span><b>90+</b> year lives</span><span><b>v3.0</b> Systems upgrade</span><span><b>3</b> save slots</span><span><b>100%</b> offline</span></div></div>
+      <div class="create-shell">
+        <div class="create-head">
+          <div><div class="create-logo">AS</div><p>Create Your Star</p></div>
+          <button type="button" class="dice-btn" id="diceBtn" aria-label="Randomise everything">⚄</button>
         </div>
-      </div>
-      <form id="createForm" class="card form">
-        <div class="form-head"><div><p class="eyebrow">CREATE YOUR ARTIST</p><h2>Start a new life</h2></div><span class="step-badge">01</span></div>
-        <label>Save slot</label>
-        <div class="slot-row" id="slotRow"></div>
-        <label>Your name<span class="input-row"><input id="nameInput" maxlength="32" value="Alex Rivers" required><button type="button" class="ghost" id="randomNameBtn" title="Random name">🎲</button></span></label>
-        <label>Stage name<input id="stageInput" maxlength="32" value="ALIEN SEASON" required></label>
-        <label>Avatar</label>
-        <div class="avatar-picker" id="avatarPicker"></div>
-        <div class="grid2">
-          <label>Hometown<select id="townInput">
-            <option>Warri, Nigeria</option><option>Lagos, Nigeria</option><option>Accra, Ghana</option>
-            <option>London, UK</option><option>Toronto, Canada</option><option>Atlanta, USA</option>
-            <option>Kingston, Jamaica</option><option>Johannesburg, South Africa</option>
-          </select></label>
-          <label>Genre<select id="genreInput">
-            <option>Afrobeats</option><option>Hip-Hop</option><option>Pop</option><option>R&amp;B</option>
-            <option>Rock</option><option>Electronic</option><option>Amapiano</option><option>Indie</option>
-          </select></label>
-        </div>
-        <label>Starting trait<select id="traitInput">
-          <option value="voice">Born Voice — vocal skill grows faster</option>
-          <option value="pen">Storyteller — songwriting grows faster</option>
-          <option value="hustle">Hustler — money &amp; promo are stronger</option>
-          <option value="charisma">Magnet — fans &amp; relationships grow faster</option>
-          <option value="producer">Bedroom Producer — production grows faster</option>
-        </select></label>
-        <label>Difficulty<select id="difficultyInput">
-          <option value="normal">Normal — balanced life</option>
-          <option value="hard">Hard — less money, harsher events</option>
-          <option value="chill">Chill — gentler bills &amp; health</option>
-        </select></label>
-        <button class="primary big begin-btn" type="submit"><span>Begin life</span><b aria-hidden="true">→</b></button>
-        <button id="continueBtn" class="secondary big hidden" type="button">Continue saved life</button>
-        <p class="fine">Free to play. Progress saves on this device. No account needed.</p>
-      </form>
-      <div class="feature-grid">
-        <article><b>🧬 Whole life</b><span>Childhood, school, work, love, family, health, ageing.</span></article>
-        <article><b>🎙️ Real catalogue</b><span>Singles, albums, charts, streams, royalties, certifications.</span></article>
-        <article><b>📄 Label deals</b><span>Advances, royalty splits, terms — read before you sign.</span></article>
-        <article><b>🏟️ Tours &amp; legacy</b><span>Gigs to stadiums, awards, rivals, trends, next generation.</span></article>
-        <article><b>🎯 Quests &amp; trophies</b><span>Chapter goals with rewards and 18 achievements to unlock.</span></article>
-        <article><b>🏢 Empire</b><span>Team, businesses, label empire, crypto, world tour map.</span></article>
-        <article><b>🎭 Eras &amp; beefs</b><span>Era shifts, diss tracks, fan wars, scandals, comebacks.</span></article>
-        <article><b>🎬 Beyond music</b><span>Podcast, TV, movies, biopic, politics, charity galas.</span></article>
-        <article><b>🎮 Mini-games</b><span>Lyric battles, studio rhythm, setlist builder, award nights.</span></article>
+
+        <form id="createForm" class="create-form" novalidate>
+          <div class="step-meta"><span id="stepKicker">IDENTITY</span><span id="stepCount">1 / 3</span></div>
+          <div class="step-track"><i id="stepBar"></i></div>
+          <div class="step-labels"><span data-step-label="1" class="on">1. Identity</span><span data-step-label="2">2. Origin</span><span data-step-label="3">3. Destiny</span></div>
+
+          <!-- STEP 1 · IDENTITY -->
+          <div class="create-step" data-step="1">
+            <label class="slot-label">Save slot</label>
+            <div class="slot-row" id="slotRow"></div>
+            <div class="identity-avatar">
+              <div class="identity-ring" id="identityRing"><span id="identityFace">🎙️</span>
+                <label class="photo-btn" title="Use your photo (stays on device)">📷<input type="file" id="photoInput" accept="image/*" hidden></label>
+              </div>
+            </div>
+            <label>Avatar</label>
+            <div class="avatar-picker" id="avatarPicker"></div>
+            <p class="field-kicker">Artist identity</p>
+            <label>Stage name<span class="input-row"><input id="stageInput" maxlength="32" value="ALIEN SEASON" required><button type="button" class="ghost" id="randomNameBtn" title="Random name">🎲</button></span></label>
+            <label>Birth / government name (optional)<input id="nameInput" maxlength="32" value="Alex Rivers"></label>
+            <p class="field-kicker">Fanbase name</p>
+            <label><span class="input-row fanbase-row"><span aria-hidden="true">👥</span><input id="fanbaseInput" maxlength="40" value="Season Nation"></span></label>
+            <p class="field-kicker">Presentation</p>
+            <div class="seg presentation-seg" id="presentationSeg" role="group" aria-label="Presentation">
+              <button type="button" data-pres="Male" class="sel">Male</button>
+              <button type="button" data-pres="Female">Female</button>
+              <button type="button" data-pres="Non-binary">Non-binary</button>
+            </div>
+            <button class="primary big step-next" type="button" data-goto="2"><span>Continue to Origins</span><b aria-hidden="true">→</b></button>
+            <button id="continueBtn" class="secondary big hidden" type="button">Continue saved life</button>
+            <p class="fine">Free to play · saves on this device · no account · 100% offline</p>
+          </div>
+
+          <!-- STEP 2 · ORIGIN -->
+          <div class="create-step hidden" data-step="2">
+            <p class="field-kicker">Music genre</p>
+            <label><select id="genreInput" class="genre-select">
+              <option>Afrobeats</option><option>Hip-Hop</option><option>Pop</option><option>R&amp;B</option>
+              <option>Rock</option><option>Electronic</option><option>Amapiano</option><option>Indie</option><option>Alt</option>
+            </select></label>
+            <div class="grid2">
+              <label>Region / hometown<select id="townInput">
+                <option>Warri, Nigeria</option><option>Lagos, Nigeria</option><option>Accra, Ghana</option>
+                <option>London, UK</option><option>Toronto, Canada</option><option>Atlanta, USA</option>
+                <option>Kingston, Jamaica</option><option>Johannesburg, South Africa</option>
+              </select></label>
+              <label>Start year<input id="startYearInput" type="number" min="1960" max="2026" step="1" value="2026"></label>
+            </div>
+            <div class="grid2">
+              <label>Starting age<select id="startAgeInput">
+                <option value="0">0 · Birth (whole life)</option>
+                <option value="12">12 · First songs</option>
+                <option value="16">16 · Hungry teen</option>
+                <option value="18" selected>18 · Launch age</option>
+                <option value="21">21 · Late bloomer</option>
+                <option value="25">25 · Last shot energy</option>
+              </select></label>
+              <label>Talent<select id="traitInput">
+                <option value="voice">Born Voice — vocals grow faster</option>
+                <option value="pen">Storyteller — songwriting grows faster</option>
+                <option value="hustle">Hustler — money &amp; promo stronger</option>
+                <option value="charisma">Magnet — fans grow faster</option>
+                <option value="producer">Bedroom Producer — production faster</option>
+              </select></label>
+            </div>
+            <p class="field-kicker">Origin story</p>
+            <div class="origin-list" id="originList" role="radiogroup" aria-label="Origin story"></div>
+            <div class="step-nav">
+              <button class="secondary step-back" type="button" data-goto="1" aria-label="Back">←</button>
+              <button class="primary big step-next" type="button" data-goto="3"><span>Next</span><b aria-hidden="true">→</b></button>
+            </div>
+          </div>
+
+          <!-- STEP 3 · DESTINY -->
+          <div class="create-step hidden" data-step="3">
+            <p class="field-kicker">Lifespan plan</p>
+            <button type="button" class="destiny-row" id="destinyBtn">
+              <span><b id="destinyName">Natural Timeline</b><small id="destinyDesc">Live it out. Fate decides the final page.</small></span>
+              <span class="destiny-hour" aria-hidden="true">⌛</span><span aria-hidden="true">›</span>
+            </button>
+            <div id="destinyExactWrap" class="hidden">
+              <label>Final age<input id="destinyAgeInput" type="number" min="19" max="105" step="1" value="80"></label>
+            </div>
+            <p class="field-kicker">Difficulty</p>
+            <div class="difficulty-grid" id="difficultyGrid" role="radiogroup" aria-label="Difficulty">
+              <button type="button" data-diff="easy"><span>🌱</span><b>EASY</b><small>Chill mode</small></button>
+              <button type="button" data-diff="medium" class="sel"><span>🎵</span><b>MEDIUM</b><small>The real deal</small></button>
+              <button type="button" data-diff="hard"><span>💀</span><b>HARD</b><small>No mercy</small></button>
+              <button type="button" data-diff="extreme"><span>☠️</span><b>EXTREMELY HARD</b><small>Hits must be earned</small></button>
+            </div>
+            <select id="difficultyInput" class="hidden" aria-hidden="true" tabindex="-1">
+              <option value="chill">Chill</option><option value="normal" selected>Normal</option><option value="hard">Hard</option>
+            </select>
+            <div class="career-preview" id="careerPreview"></div>
+            <div class="step-nav">
+              <button class="secondary step-back" type="button" data-goto="2" aria-label="Back">←</button>
+              <button class="primary big launch-btn" type="submit"><span>🚀 Launch Career</span></button>
+            </div>
+            <p class="fine">Destiny is a story choice, not a promise — health, choices and luck still write the middle chapters.</p>
+          </div>
+        </form>
       </div>
     </section>
 
+    <!-- ============ GAME ============ -->
     <section id="gameScreen" class="screen hidden">
-      <section class="profile card artist-card">
+      <div id="hud" class="hud" aria-label="Career status"></div>
+
+      <section class="profile card artist-card" id="profileCard">
         <div class="avatar" id="avatar">◉</div>
         <div class="profile-main">
           <h2 id="profileName">—</h2>
@@ -95,29 +151,34 @@
       <section id="recapSlot"></section>
       <section class="stats card" id="statsCard" aria-label="Life and craft statistics"></section>
 
-      <nav class="tabs" role="tablist" aria-label="Game sections">
-        <button data-tab="life" aria-label="Life" class="active">Life</button>
-        <button data-tab="music" aria-label="Music">Music</button>
-        <button data-tab="career" aria-label="Career">Career</button>
-        <button data-tab="social" aria-label="Social">Social</button>
-        <button data-tab="assets" aria-label="Assets">Assets</button>
-        <button data-tab="empire" aria-label="Empire">Empire</button>
-        <button data-tab="legacy" aria-label="Legacy">Legacy</button>
-      </nav>
-
       <section id="tabContent"></section>
 
-      <section class="card journal">
+      <section class="card journal" id="journalCard">
         <div class="section-head"><h3>Life journal</h3><button id="clearJournal" class="ghost small">Clear</button></div>
         <ol id="journalList"></ol>
       </section>
+
+      <nav class="tabs bottom-nav" role="tablist" aria-label="Game sections">
+        <button data-tab="home" aria-label="Home" class="active"><span aria-hidden="true">⌂</span>Home</button>
+        <button data-tab="studio" aria-label="Studio"><span aria-hidden="true">🎙</span>Studio</button>
+        <button data-tab="world" aria-label="World"><span aria-hidden="true">◎</span>World</button>
+        <button data-tab="social" aria-label="Social"><span aria-hidden="true">▥</span>Social</button>
+        <button data-tab="settings" aria-label="Settings"><span aria-hidden="true">⚙</span>Settings</button>
+      </nav>
     </section>
   </main>
 
   <footer id="ageBar" class="agebar hidden">
-    <div class="age-meta"><small id="ageLabel">Age 0</small><strong id="energyLabel">⚡ 4 actions</strong><div class="energy-pips" id="energyPips"></div></div>
-    <button id="ageBtn" class="primary age"><span>AGE UP</span><small>+1 YEAR</small></button>
+    <div class="age-meta"><small id="ageLabel">Age 0</small><strong id="energyLabel">⚡ 100</strong><div class="energy-pips" id="energyPips"></div></div>
+    <button id="monthBtn" class="secondary month-btn" type="button" title="Simulate 4 weeks">+4 wks</button>
+    <button id="ageBtn" class="primary age"><span>FINISH NEXT WEEK</span><small>⏩</small></button>
   </footer>
+</div>
+
+<!-- Intro sequence -->
+<div id="intro" class="intro hidden" role="dialog" aria-modal="true" aria-label="Career intro">
+  <div class="intro-card" id="introCard"></div>
+  <p class="intro-tap">TAP TO CONTINUE</p>
 </div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
@@ -132,5 +193,6 @@
 <script src="js/game.js"></script>
 <script src="js/expansion.js"></script>
 <script src="js/systems.js"></script>
+<script src="js/mls.js"></script>
 </body>
 </html>
