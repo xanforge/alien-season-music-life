@@ -74,7 +74,7 @@ const mlscheck=run(`(()=>{S.alive=true;S.age=24;S.fame=42;S.fans=Math.max(S.fans
 console.log("mls:",mlscheck);
 const mlsObj=JSON.parse(mlscheck);
 if(mlsObj.reviews!==10)throw new Error("weekly loop failed");
-if(mlsObj.roster<24)throw new Error("roster missing");
+if(mlsObj.roster<250)throw new Error("roster under 250: "+mlsObj.roster);
 if(!mlsObj.iconic)throw new Error("no iconic roster artist");
 if(mlsObj.featuresDone<1||!mlsObj.featCollab)throw new Error("feature system failed");
 if(mlsObj.pending)throw new Error("pending feature not consumed");
@@ -114,5 +114,35 @@ if(run("S.alive")!==false)throw new Error("27 club destiny failed");
 console.log("destiny: 27 club enforced at",run("S.age"));
 // old-save migration: strip mls/x/sys and reload fields
 run(`S.alive=true;delete S.mls;MLS();`);
-if(run("MLS().roster.length")<24)throw new Error("old save migration failed");
+if(run("MLS().roster.length")<250)throw new Error("old save migration failed");
+
+// v4.2 roster: 250+ artists, 32 genres, tier pyramid, unique names, top-up
+const rcheck=run(`(()=>{const m=MLS();const active=m.roster.filter(a=>!a.retired);
+  const genres=[...new Set(active.map(a=>a.genre))];
+  const tiers={};active.forEach(a=>{const t=tierFor(a.fame,a.fans);tiers[t]=(tiers[t]||0)+1});
+  const names=new Set(active.map(a=>a.name));
+  const fresh=fullRoster();
+  const freshGenres=[...new Set(fresh.map(a=>a.genre))];
+  const freshTiers={};fresh.forEach(a=>{const t=tierFor(a.fame,a.fans);freshTiers[t]=(freshTiers[t]||0)+1});
+  /* old-save top-up: shrink to the original 27, keep a bond, re-run MLS */
+  const keep=m.roster[0];keep.bond=77;
+  m.roster=m.roster.slice(0,27);MLS();
+  const topped=m.roster.length,keptBond=m.roster[0].bond;
+  window._rosterGenre="Amapiano";window._rosterQuery="";window._rosterFilter="All";
+  rosterMenu("All");
+  const genreFilterOk=rosterSorted().filter(a=>a.genre==="Amapiano").length;
+  window._rosterGenre="All genres";window._rosterQuery="queen nebula";rosterMenu("All");
+  window._rosterQuery="";window._rosterFilter="All";
+  return JSON.stringify({active:active.length,genres:genres.length,tiers,unique:names.size,
+    fresh:fresh.length,freshGenres:freshGenres.length,freshTiers,topped,keptBond,genreFilterOk})})()`);
+console.log("roster:",rcheck);
+const rObj=JSON.parse(rcheck);
+if(rObj.fresh<250)throw new Error("fresh roster under 250");
+if(rObj.freshGenres<30)throw new Error("roster genres under 30: "+rObj.freshGenres);
+if(rObj.unique<rObj.active)throw new Error("duplicate roster names");
+for(const t of["Bedroom","Rising","Buzzing","Established","Superstar","Iconic"])
+  if(!rObj.freshTiers[t])throw new Error("empty roster tier "+t);
+if(rObj.freshTiers.Iconic<2||rObj.freshTiers.Bedroom<50)throw new Error("tier pyramid wrong");
+if(rObj.topped<250||rObj.keptBond!==77)throw new Error("roster top-up migration failed");
+if(rObj.genreFilterOk<3)throw new Error("genre filter pool too small");
 console.log("SIM_TEST_OK");

@@ -1,5 +1,21 @@
 # Upgrades
 
+## v4.2.0 — 264-artist roster across 32 genres
+- Roster 27 → 264 fictional artists: 27 hand-written seeds + 237 generated
+  by a seeded PRNG (identical industry for every player), unique invented
+  names, genre archetypes and skill biases. No real names/likenesses.
+- 32 genres: Afrobeats, Amapiano, Hip-Hop, Trap, Drill, Pop, R&B, Soul,
+  Gospel, Rock, Metal, Punk, Indie, Alt, Electronic, House, Techno,
+  Drum & Bass, Jazz, Blues, Country, Folk, Reggae, Dancehall, Latin,
+  Reggaeton, K-Pop, J-Pop, Classical, Highlife, Afroswing, Lo-fi.
+- Tier pyramid: ~84 Bedroom, ~78 Rising, ~60 Buzzing, ~28 Established,
+  ~10 Superstar, 4 Iconic at industry creation.
+- Roster browser: live search (name/genre/archetype) + genre dropdown +
+  tier filters; renders top 80 matches with a match count.
+- Migration: existing saves keep their roster/bonds/features and are topped
+  up to 264; yearly tick refills bedroom newcomers to keep 250+ active,
+  retired legends pruned only beyond 340 total entries.
+
 ## v4.1.0 — 100⚡ variable-cost energy
 - Replaced the 4-actions / flat-25⚡ model with a 100⚡ weekly pool
   (125⚡ premium), refilled to full every week.

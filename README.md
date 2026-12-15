@@ -18,6 +18,20 @@ name to the next generation.
 
 ## Features
 
+### v4.2 — 264-artist roster, 32 genres
+- **Roster expanded 27 → 264 fictional artists** (27 hand-written seeds +
+  237 deterministically generated, same industry for every player), all
+  invented names/archetypes — no real artist names or likenesses
+- **32 genres**: Afrobeats, Amapiano, Hip-Hop, Trap, Drill, Pop, R&B, Soul,
+  Gospel, Rock, Metal, Punk, Indie, Alt, Electronic, House, Techno,
+  Drum & Bass, Jazz, Blues, Country, Folk, Reggae, Dancehall, Latin,
+  Reggaeton, K-Pop, J-Pop, Classical, Highlife, Afroswing, Lo-fi — each
+  with its own archetypes and skill biases
+- Tier pyramid Bedroom → Rising → Buzzing → Established → Superstar →
+  Iconic; roster browser gains **search + genre filter** (top 80 rendered)
+- Old saves keep their artists/bonds and are topped up to the full industry;
+  yearly bedroom newcomers keep 250+ active as legends retire
+
 ### v4.1 — 100⚡ variable-cost energy
 - **Energy pool replaces action counts**: 100⚡ every week (125⚡ premium),
   refilled to full on Finish Next Week. Every one of the 81 actions has its
@@ -39,7 +53,7 @@ name to the next generation.
   fan mail, chart movement and your yearly Artist Wrap
 - **Home / Studio / World / Social-Apps / Settings** navigation with HUD
   (date, cash, energy, inbox badge), career-tier stage card and reach globe
-- **Fictional artist roster**: 27 invented artists across archetypes
+- **Fictional artist roster**: 264 invented artists (v4.2) across archetypes
   (Bedroom Dreamer → Living Legend) in six tiers — Bedroom, Rising, Buzzing,
   Established, Superstar, Iconic — evolving weekly, retiring, and being
   replaced by newcomers. **Feature system**: request features (fee + royalty

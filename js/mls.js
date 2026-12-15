@@ -1,9 +1,10 @@
 "use strict";
-/* Alien Season v4.0 — premium weekly-loop interface layer.
+/* Alien Season v4.2 — premium weekly-loop interface layer.
    Original design inspired by mobile music-life sims: 3-step creation
    (Identity → Origin → Destiny), cinematic intro, Home / Studio / World /
    Social-Apps / Settings, weekly loop with Week in Review + inbox mail,
-   and a fully fictional artist roster (Bedroom → Iconic) with features.
+   and a 264-strong fully fictional artist roster across 32 genres
+   (Bedroom → Iconic) with features.
    No real artist names, likenesses, branding or assets are used.
    Wraps the v1–v3 engine; old saves migrate in place. Fully offline. */
 const MLS_VERSION=4;
@@ -75,9 +76,98 @@ const ROSTER_SEED=[
  ["Marble Saint","Hip-Hop","Living Legend",92,16000000,52,"🏛️","#fde68a",84,95,70,88],
  ["Queen Nebula","Electronic","Cosmic Icon",90,19000000,47,"🪐","#a855f7",88,82,90,95],
 ];
-const ROSTER_FIRST=["Juno","Cleo","Silas","Mira","Dario","Lena","Omar","Priya","Hugo","Sana","Elio","Freya","Kofi","Alma","Ruben","Iris","Tariq","Noor","Caspar","Lila"];
-const ROSTER_LAST=["Fenn","Marsh","Okafor","Lindqvist","Barros","Hale","Nasser","Vidal","Osei","Marino","Kaur","Beck","Adeyemi","Sorin","Vega","Holm","Rios","Frost","Marek","Iversen"];
+/* 32 fictional-roster genres. Each entry: genre, face, colour,
+   archetypes, skill bias [voice, writing, production, stage]. */
+const ROSTER_GENRES=[
+ ["Afrobeats","🌍","#f5c542",["Street-Pop Royalty","Lagos Groove Merchant","Highlife Heir","Afro-Soul Crooner"],[8,2,4,10]],
+ ["Amapiano","🎹","#22d3ee",["Log-Drum Architect","Yanos Night Owl","Piano Groove Dealer","Township Melodist"],[2,0,14,8]],
+ ["Hip-Hop","🎤","#facc15",["Storyteller MC","Notebook Rapper","Corner Philosopher","Boom-Bap Purist"],[0,16,4,6]],
+ ["Trap","🔥","#ef4444",["Trap Melodist","808 Cartel Voice","Midnight Flexer","Auto-Tune Poet"],[4,8,10,6]],
+ ["Drill","🥷","#94a3b8",["Drill Storyteller","Block Reporter","Cold-Flow Specialist","Estate Poet"],[0,12,6,8]],
+ ["Pop","💜","#c084fc",["Pop Machine","Arena Songbird","Hook Factory","Glitter Balladeer"],[12,6,4,10]],
+ ["R&B","🌙","#f472b6",["Velvet Voice","Lo-fi Confessional","Slow-Burn Crooner","Silk Harmoniser"],[16,8,2,4]],
+ ["Soul","🌹","#e879f9",["Soul Revivalist","Motown Ghost","Heartbreak Preacher","Golden-Era Voice"],[18,8,0,8]],
+ ["Gospel","⛪","#fde68a",["Choir Voice","Sunday-Morning Shouter","Hymn Rewriter","Praise Leader"],[18,4,0,12]],
+ ["Rock","🎸","#a3a380",["Garage Poet","Stage Diver","Stadium Rocker","Leather-Jacket Romantic"],[8,8,0,14]],
+ ["Metal","🤘","#64748b",["Riff Warlord","Scream Architect","Doom Prophet","Thrash General"],[10,6,4,12]],
+ ["Punk","🧷","#84cc16",["Basement Shouter","DIY Riot Starter","Three-Chord Rebel","Zine Poet"],[2,8,0,14]],
+ ["Indie","🌿","#a3e635",["Festival Darling","Bedroom Dreamer","Twee Confessional","Cassette Romantic"],[6,12,4,4]],
+ ["Alt","🖤","#a855f7",["Dark-Pop Outsider","Cult Favourite","Shoegaze Ghost","Art-School Rebel"],[8,12,6,6]],
+ ["Electronic","🎛️","#22d3ee",["Loop Architect","Synth Cartographer","Modular Hermit","Bass Scientist"],[0,2,18,6]],
+ ["House","🏠","#34d399",["Warehouse DJ","Four-on-the-Floor Poet","Sunrise Selector","Club Hypnotist"],[2,0,16,10]],
+ ["Techno","⚙️","#38bdf8",["Berlin Basement Ghost","Machine-Funk Engineer","Warehouse Minimalist","Acid Pilgrim"],[0,0,18,8]],
+ ["Drum & Bass","🥁","#fb7185",["Jungle Veteran","Amen-Break Surgeon","Rave MC","Liquid Roller"],[4,4,16,10]],
+ ["Jazz","🎷","#f59e0b",["Blue-Note Wanderer","Bebop Storyteller","Smoky Club Voice","Improvisation Monk"],[12,6,2,10]],
+ ["Blues","🎺","#60a5fa",["Delta Ghost","Twelve-Bar Preacher","Roadhouse Growler","Slide-Guitar Confessor"],[12,10,0,10]],
+ ["Country","🤠","#d97706",["Dust-Road Balladeer","Small-Town Storyteller","Honky-Tonk Heart","Pickup-Truck Poet"],[10,14,0,8]],
+ ["Folk","🪕","#a8a29e",["Campfire Chronicler","Riverbank Balladeer","Harmony Wanderer","Protest Singer"],[10,14,0,6]],
+ ["Reggae","🦁","#4ade80",["Roots Messenger","Dub Poet","One-Drop Prophet","Island Philosopher"],[10,10,4,8]],
+ ["Dancehall","🔊","#f97316",["Sound-System General","Riddim Rider","Kingston Firebrand","Bashment Star"],[6,8,6,14]],
+ ["Latin","🌺","#fb923c",["Bolero Romantic","Salsa Firebrand","Cumbia Dreamer","Bossa Nova Ghost"],[12,8,4,12]],
+ ["Reggaeton","🐬","#2dd4bf",["Perreo Architect","Dembow General","Barrio Crooner","Neon Romantic"],[6,8,10,12]],
+ ["K-Pop","✨","#f9a8d4",["Idol Perfectionist","Concept Chameleon","Synchronised Star","Fan-Army General"],[12,4,6,16]],
+ ["J-Pop","🌸","#fda4af",["City-Pop Revivalist","Anime-Theme Voice","Harajuku Dreamer","Shibuya Melodist"],[12,8,8,10]],
+ ["Classical","🎻","#e7e5e4",["Concert-Hall Virtuoso","Neo-Classical Pianist","String Quartet Rebel","Opera Crossover"],[16,4,2,8]],
+ ["Highlife","🎺","#fbbf24",["Palm-Wine Guitarist","Highlife Elder","Brass-Band Bandleader","Dancefloor Historian"],[10,6,4,12]],
+ ["Afroswing","🌊","#38bdf8",["Afroswing Crooner","Diaspora Melodist","Bashment Romantic","Wave Rider"],[10,8,8,8]],
+ ["Lo-fi","📼","#a78bfa",["Tape-Hiss Dreamer","Study-Beat Hermit","Rainy-Window Producer","Chillhop Poet"],[2,6,14,0]],
+];
+const ROSTER_TARGET=264; /* 27 hand-written seeds + 237 generated */
+const ROSTER_FIRST=["Juno","Cleo","Silas","Mira","Dario","Lena","Omar","Priya","Hugo","Sana","Elio","Freya","Kofi","Alma","Ruben","Iris","Tariq","Noor","Caspar","Lila","Amara","Bodhi","Caspian","Delia","Emeka","Farah","Gael","Hana","Idris","Jae","Kira","Luca","Mina","Niko","Odette","Pavel","Quinn","Rosa","Soren","Talia","Umar","Vera","Wren","Ximena","Yara","Zain","Anaya","Basil","Celine","Dante","Esme","Felix","Gaia","Harun","Ines","Jonas","Kemi","Lars","Maya","Nils","Oona","Petra","Rafi","Suki","Tomas","Uma","Vito","Willa","Yusuf","Zola","Ade","Bianca","Cyrus","Dalia","Enzo","Frida","Gideon","Halima","Ilya","Jolene","Kian","Lotte","Mateo","Nadia","Oskar","Paloma","Rhea","Stellan","Tova","Uri","Vala","Willem","Xiomara","Yemi","Zainab"];
+const ROSTER_LAST=["Fenn","Marsh","Okafor","Lindqvist","Barros","Hale","Nasser","Vidal","Osei","Marino","Kaur","Beck","Adeyemi","Sorin","Vega","Holm","Rios","Frost","Marek","Iversen","Abebe","Balogun","Castillo","Diallo","Eze","Fontaine","Garcia","Haddad","Ibrahim","Johansson","Kowalski","Laurent","Mensah","Novak","Owusu","Petrov","Quintero","Rahman","Silva","Tanaka","Ueda","Vasquez","Watanabe","Xu","Yilmaz","Zielinski","Achebe","Boateng","Costa","Dubois","Eriksson","Ferrara","Gomez","Haugen","Iqbal","Jensen","Kane","Larsen","Moreau","Ndiaye","Onyema","Park","Quaye","Rossi","Santos","Thompson","Urbano","Varga","Weber","Yamada","Zhang","Adeyemi","Brennan","Chowdhury","Delacroix","Ellis","Fischer","Grant","Hernandez","Ivanov","Johnson","Kim","Lopez","Meyer","Nguyen","O'Brien","Patel","Quinn","Reyes","Schmidt","Taylor","Umar","Vidal","Walker","Young","Zimmerman"];
 const ARCHETYPES=["Bedroom Dreamer","Lo-fi Confessional","Street Poet","Choir Voice","Viral Spark","Producer-Artist","Alt Rebel","Pop Machine","Soul Revivalist","Cult Favourite","Dancefloor Architect","Storyteller MC"];
+/* Deterministic PRNG so every player meets the same 264-artist industry. */
+function rosterRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TIER_BANDS={ /* fame/fans/age/skill ranges that land inside tierFor() */
+ Bedroom:{fame:[2,7],fans:[60,750],age:[15,26],skill:[22,52]},
+ Rising:{fame:[8,23],fans:[800,5900],age:[16,30],skill:[30,62]},
+ Buzzing:{fame:[24,44],fans:[6000,59000],age:[18,34],skill:[40,72]},
+ Established:{fame:[45,67],fans:[60000,390000],age:[21,42],skill:[52,82]},
+ Superstar:{fame:[68,84],fans:[400000,1900000],age:[24,50],skill:[64,92]},
+ Iconic:{fame:[85,97],fans:[2000000,28000000],age:[30,62],skill:[74,98]}};
+const GENERATED_TIERS=[["Bedroom",84],["Rising",72],["Buzzing",48],["Established",24],["Superstar",7],["Iconic",2]];
+function generatedRoster(){
+  const rand=rosterRng(0xA11E55),used=new Set(ROSTER_SEED.map(x=>x[0])),out=[];
+  const R=(lo,hi)=>lo+Math.floor(rand()*(hi-lo+1));
+  const RF=(lo,hi)=>lo+rand()*(hi-lo);
+  let n=0;
+  for(const[tier,count]of GENERATED_TIERS){
+    const band=TIER_BANDS[tier];
+    for(let i=0;i<count;i++,n++){
+      /* cycle genres evenly so all 32 are represented at every level */
+      const g=ROSTER_GENRES[n%ROSTER_GENRES.length];
+      let name="",guard=0;
+      do{name=ROSTER_FIRST[R(0,ROSTER_FIRST.length-1)]+" "+ROSTER_LAST[R(0,ROSTER_LAST.length-1)];guard++}
+      while(used.has(name)&&guard<200);
+      if(used.has(name))name=name+" "+["II","Jr","the Younger","of the Vale"][n%4];
+      used.add(name);
+      const fame=R(band.fame[0],band.fame[1]);
+      const fans=Math.round(Math.exp(RF(Math.log(band.fans[0]),Math.log(band.fans[1]))));
+      const sk=g[4].map(b=>clamp(R(band.skill[0],band.skill[1])+b,5,99));
+      out.push({id:"g"+n+"-"+name.toLowerCase().replace(/[^a-z]+/g,""),name,genre:g[0],
+        archetype:g[3][R(0,g[3].length-1)],fame,fans,age:R(band.age[0],band.age[1]),
+        face:g[1],color:g[2],skills:{voice:sk[0],writing:sk[1],production:sk[2],stage:sk[3]},
+        bond:R(0,35),momentum:Math.round(RF(-1,1.4)*100)/100,features:0,retired:false,enteredYear:0});
+    }
+  }
+  return out;
+}
+let _fullRoster=null;
+function fullRoster(){ /* fresh copies each call so saves never share objects */
+  if(!_fullRoster)_fullRoster=ROSTER_SEED.map(makeArtist).concat(generatedRoster());
+  return JSON.parse(JSON.stringify(_fullRoster));
+}
+function rosterGenres(){return ROSTER_GENRES.map(g=>g[0])}
+function topUpRoster(m){ /* old saves: keep their artists, add the missing industry */
+  if(!Array.isArray(m.roster))m.roster=[];
+  if(m.roster.length>=ROSTER_TARGET)return m.roster;
+  const have=new Set(m.roster.map(a=>a.name));
+  for(const a of fullRoster()){
+    if(m.roster.length>=ROSTER_TARGET)break;
+    if(!have.has(a.name)){m.roster.push(a);have.add(a.name)}
+  }
+  return m.roster;
+}
 function makeArtist(seed,i){
   const[name,genre,arch,fame,fans,age,face,color,v,w,p,st]=seed;
   return{id:"r"+i+"-"+name.toLowerCase().replace(/[^a-z]+/g,""),name,genre,archetype:arch,
@@ -85,11 +175,15 @@ function makeArtist(seed,i){
     bond:ri(5,35),momentum:rnd(-1,1),features:0,retired:false,enteredYear:0};
 }
 function randomBedroomArtist(year){
-  const name=pick(ROSTER_FIRST)+" "+pick(ROSTER_LAST);
-  return{id:"r"+Date.now().toString(36)+ri(100,999),name,genre:pick(GENRES.concat(["Alt"])),
-    archetype:pick(ARCHETYPES),fame:ri(2,9),fans:ri(80,2500),age:ri(15,24),
-    face:pick(["🎙️","🌙","🦋","🔥","🎧","🌟","🍓","⚡"]),color:pick(["#38bdf8","#f472b6","#a855f7","#34d399","#f5c542","#fb7185"]),
-    skills:{voice:ri(25,60),writing:ri(25,65),production:ri(20,65),stage:ri(20,55)},
+  const g=pick(ROSTER_GENRES);
+  let name=pick(ROSTER_FIRST)+" "+pick(ROSTER_LAST),guard=0;
+  const have=new Set((S&&S.mls&&S.mls.roster||[]).map(a=>a.name));
+  while(have.has(name)&&guard++<60)name=pick(ROSTER_FIRST)+" "+pick(ROSTER_LAST);
+  const sk=g[4].map(b=>clamp(ri(22,55)+b,5,99));
+  return{id:"r"+Date.now().toString(36)+ri(100,999),name,genre:g[0],
+    archetype:pick(g[3]),fame:ri(2,7),fans:ri(60,750),age:ri(15,26),
+    face:g[1],color:g[2],
+    skills:{voice:sk[0],writing:sk[1],production:sk[2],stage:sk[3]},
     bond:ri(0,20),momentum:rnd(0,1.4),features:0,retired:false,enteredYear:year||0};
 }
 function featureFee(a){
@@ -143,7 +237,8 @@ function defaultMls(){return{version:MLS_VERSION,week:1,energy:100,buzz:50,fanba
   roster:null,rosterYear:0,introSeen:false,wrappedYears:{}}}
 function MLS(){if(!S)return defaultMls();if(!S.mls||typeof S.mls!=="object")S.mls=defaultMls();
   const d=defaultMls();for(const k in d)if(S.mls[k]===undefined)S.mls[k]=d[k];
-  if(!S.mls.roster||!S.mls.roster.length){S.mls.roster=ROSTER_SEED.map(makeArtist);S.mls.rosterYear=S.year}
+  if(!S.mls.roster||!S.mls.roster.length){S.mls.roster=fullRoster();S.mls.rosterYear=S.year}
+  else if(S.mls.roster.length<ROSTER_TARGET)topUpRoster(S.mls);
   S.mls.version=MLS_VERSION;return S.mls}
 function monthOfWeek(w){return Math.min(11,Math.floor((w-1)*12/52))}
 function dateLabel(){const m=MLS();return MONTHS[monthOfWeek(m.week)]+" "+S.year+" · Week "+m.week}
@@ -197,25 +292,51 @@ function syncEnergy(){const m=MLS();
   if(S.energy<=6&&m.energy>S.energy+6)S.energy=m.energy; /* old-save migration */
   S.energy=clamp(Math.round(S.energy),0,maxEnergy());m.energy=S.energy;return S.energy}
 /* ---------- Feature system ---------- */
-ACTIONS.featureRoster={tab:"music",icon:"🤝",name:"Request a feature",desc:"Fictional roster artists, Bedroom → Iconic. Fee + royalty split.",min:13,
+ACTIONS.featureRoster={tab:"music",icon:"🤝",name:"Request a feature",desc:"264 fictional artists, 32 genres, Bedroom → Iconic. Fee + royalty split.",min:13,
   fn(){rosterMenu("All")}};
 function rosterMenu(filter){
-  const m=MLS();window._rosterFilter=filter||"All";
+  try{if(!document.querySelector("#rosterToolsStyle")){
+    const st=document.createElement("style");st.id="rosterToolsStyle";
+    st.textContent=".roster-tools{display:grid;grid-template-columns:1fr auto;gap:9px;margin:12px 0 4px}"+
+    ".roster-tools input,.roster-tools select{min-height:46px;border-radius:14px;border:1px solid #2b2b36;background:#101016;color:#fff;padding:0 13px;font:inherit;font-weight:700;min-width:0}"+
+    ".roster-tools select{max-width:44vw}@media(max-width:520px){.roster-tools{grid-template-columns:1fr}.roster-tools select{max-width:none;width:100%}}";
+    document.head.appendChild(st);}}catch(e){}
+  const m=MLS();
+  if(filter!==undefined)window._rosterFilter=filter||"All";
+  if(!window._rosterFilter)window._rosterFilter="All";
+  const genre=window._rosterGenre||"All genres";
+  const query=(window._rosterQuery||"").trim().toLowerCase();
   const filters=["All"].concat(TIERS);
-  let list=rosterSorted();
+  const all=rosterSorted();
+  let list=all;
   if(window._rosterFilter!=="All")list=list.filter(a=>tierFor(a.fame,a.fans)===window._rosterFilter);
-  const rows=list.map(a=>{const t=tierFor(a.fame,a.fans);
+  if(genre!=="All genres")list=list.filter(a=>a.genre===genre);
+  if(query)list=list.filter(a=>(a.name+" "+a.genre+" "+a.archetype).toLowerCase().includes(query));
+  const shown=list.slice(0,80);
+  const rows=shown.map(a=>{const t=tierFor(a.fame,a.fans);
     return "<button class='artist-card-row' onclick=\"artistCard('"+a.id+"')\">"+
     "<span class='artist-face' style='--ring:"+a.color+"'>"+a.face+"</span>"+
     "<span><b>"+esc(a.name)+"</b><small>"+esc(a.archetype)+" · "+esc(a.genre)+"</small>"+
     "<span class='tier-pill t-"+t.toLowerCase()+"'>"+TIER_ICONS[t]+" "+t+"</span></span>"+
     "<span class='a-meta'><b>"+fmtN(a.fans)+"</b><small>fans · fame "+Math.round(a.fame)+"</small><small>chem "+chemistry(a)+"%</small></span></button>"}).join("");
-  showModal("<h2>🤝 Artist Roster</h2><p>Every artist here is <b>fictional</b> — invented names, archetypes and careers that evolve week by week. "+
+  const genreOpts=["All genres"].concat(rosterGenres()).map(g=>
+    "<option value=\""+esc(g)+"\""+(g===genre?" selected":"")+">"+esc(g)+"</option>").join("");
+  showModal("<h2>🤝 Artist Roster</h2><p><b>"+all.length+" fictional artists</b> across <b>"+rosterGenres().length+" genres</b> — invented names, archetypes and careers that evolve week by week. "+
     "Request a feature: pay their fee, they keep a royalty split, your next release crosses over to their fans."+
     (m.pendingFeature?"<br><b>Pending feature:</b> "+esc(m.pendingFeature.name)+" — release a record to use it.":"")+"</p>"+
+    "<div class='roster-tools'><input id='rosterSearch' type='search' placeholder='Search name, genre, archetype…' value=\""+esc(window._rosterQuery||"")+"\" oninput='rosterSearch(this)'>"+
+    "<select id='rosterGenre' onchange='rosterGenre(this.value)'>"+genreOpts+"</select></div>"+
     "<div class='filter-row'>"+filters.map(f=>"<button class='"+(f===window._rosterFilter?"sel":"")+"' onclick=\"rosterMenu('"+f+"')\">"+f+"</button>").join("")+"</div>"+
-    "<div class='roster-list'>"+(rows||"<p class='fine'>No artists at this tier right now.</p>")+"</div>"+
+    "<p class='fine' style='text-align:left;margin:2px 0 8px'>Showing "+shown.length+" of "+list.length+" matching artists"+(list.length>shown.length?" — search or filter to narrow it down.":".")+"</p>"+
+    "<div class='roster-list'>"+(rows||"<p class='fine'>No artists match that search right now.</p>")+"</div>"+
     "<button class='choice' onclick='closeModal()'><b>Close</b></button>");
+}
+function rosterGenre(g){window._rosterGenre=g;rosterMenu()}
+function rosterSearch(el){
+  window._rosterQuery=el.value;const pos=el.selectionStart;
+  rosterMenu();
+  const inp=document.querySelector("#rosterSearch");
+  if(inp&&inp.focus){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}
 }
 function artistCard(id){
   const a=artistById(id);if(!a)return;const t=tierFor(a.fame,a.fans);
@@ -299,7 +420,7 @@ function rosterWeeklyTick(){
     if(Math.random()<.02)a.bond=clamp(a.bond+rnd(-2,3));
   });
   /* a bedroom newcomer sometimes enters the story */
-  if(Math.random()<.10&&m.roster.filter(a=>!a.retired).length<34){
+  if(Math.random()<.10&&m.roster.filter(a=>!a.retired).length<285){
     const na=randomBedroomArtist(S.year);m.roster.push(na);
     pushNews("🌱 New bedroom artist "+na.name+" ("+na.genre+") is turning heads locally.");
   }
@@ -322,10 +443,12 @@ function rosterYearlyTick(){
       if(a.fame>=55)sendMail("🏛️","ChartOrbit","Legacy alert: "+a.name+" retires",
         a.name+" ("+a.archetype+") has retired at "+a.age+" with "+fmtN(a.fans)+" fans. The catalogue keeps earning; the throne is emptier.","info");}
   });
-  /* keep the pipeline alive */
-  while(m.roster.filter(a=>!a.retired).length<22)m.roster.push(randomBedroomArtist(S.year));
-  if(m.roster.length>44){const retired=m.roster.filter(a=>a.retired).sort((x,y)=>x.fame-y.fame);
-    const drop=new Set(retired.slice(0,m.roster.length-44).map(a=>a.id));
+  /* keep the 250+ industry alive: bedroom newcomers replace retirees */
+  let guard=0;
+  while(m.roster.filter(a=>!a.retired).length<ROSTER_TARGET&&guard++<40)
+    m.roster.push(randomBedroomArtist(S.year));
+  if(m.roster.length>340){const retired=m.roster.filter(a=>a.retired).sort((x,y)=>x.fame-y.fame);
+    const drop=new Set(retired.slice(0,m.roster.length-340).map(a=>a.id));
     m.roster=m.roster.filter(a=>!drop.has(a.id))}
 }
 function weeklyInboxEvents(review){
@@ -606,7 +729,7 @@ function studioMenu(){
   showModal("<h2>➕ Create</h2><div class='sheet-menu'>"+
   [["🎵","Write a Song","Release a single with promo & collabs","closeModal();releaseSetup('single')"],
    ["💿","Create a Project","Album, mixtape or deluxe wave","closeModal();releaseSetup('album')"],
-   ["🤝","Request a Feature","Fictional roster artists, Bedroom → Iconic","rosterMenu('All')"],
+   ["🤝","Request a Feature","264 artists · 32 genres · Bedroom → Iconic","rosterMenu('All')"],
    ["🎤","Skills","Voice, writing, production, stage","closeModal();tab='studio';render()"],
    ["🤖","Auto Music","Mixtapes & catalogue plays","closeModal();doAction('mixtape')"],
    ["📼","Unreleased / Vault","Mixtapes, demos and deluxe waves","vaultMenu()"],
@@ -631,7 +754,7 @@ const WORLD_CARDS=[
  ["🏆","Awards",()=>S.awards+" trophies & honours","awards"],
  ["📊","Charts",()=>"Official rankings · Week "+MLS().week,"charts"],
  ["💼","Jobs",()=>S.job?S.job+" · "+fmt$(S.salary)+"/yr":"Find career work","jobs"],
- ["🤝","Artist Roster","Fictional stars, Bedroom → Iconic","roster"],
+ ["🤝","Artist Roster","264 fictional stars · 32 genres","roster"],
 ];
 const WORLD_ROWS=[
  ["🎡","Festivals","Headline the big stages","festivals"],
@@ -681,8 +804,8 @@ function worldPanelHTML(key){
       "<section class='card'><div class='kv'><div><small>Awards</small><strong>"+S.awards+"</strong></div><div><small>Certifications</small><strong>"+S.certifications+"</strong></div><div><small>Best chart</small><strong>"+(bestChartPeak()?"#"+bestChartPeak():"—")+"</strong></div><div><small>Legacy</small><strong>"+legacyScore()+"</strong></div></div>"+
       actionCards(["awardCeremony"])+achievementsHTML()+"</section>");
     case "charts":return panelHTML("Charts","Official rankings · Week "+MLS().week,chartsHTML());
-    case "roster":return panelHTML("Artist Roster","Fictional stars · Bedroom → Iconic",
-      "<section class='card'><p class='fine' style='text-align:left'>All roster artists are invented. Their fame, fans and tiers evolve weekly; newcomers enter at Bedroom, legends retire.</p>"+
+    case "roster":return panelHTML("Artist Roster","264 fictional stars · 32 genres · Bedroom → Iconic",
+      "<section class='card'><p class='fine' style='text-align:left'>All "+rosterSorted().length+" roster artists are invented, across "+rosterGenres().length+" genres. Their fame, fans and tiers evolve weekly; newcomers enter at Bedroom, legends retire.</p>"+
       "<button class='primary big' onclick=\"rosterMenu('All')\">🤝 Open roster & features</button></section>"+chartsHTML());
     case "jobs":return panelHTML("Jobs","Career work",
       "<section class='card'><div class='kv'><div><small>Job</small><strong>"+esc(S.job||"None")+"</strong></div><div><small>Salary</small><strong>"+fmt$(S.salary)+"/yr</strong></div><div><small>Education</small><strong>"+esc(S.education)+"</strong></div><div><small>Smarts</small><strong>"+Math.round(S.stats.smarts)+"</strong></div></div>"+
@@ -1088,7 +1211,7 @@ startLife=function(){
   m.destinyAge=createState.destiny==="exact"?destinyAge:createState.destiny==="club27"?27:0;
   m.difficultyLabel=createState.difficulty;
   m.startAge=startAge;m.photo=createState.photo||"";
-  m.roster=ROSTER_SEED.map(makeArtist);m.rosterYear=startYear;m._rosterTickYear=startYear;
+  m.roster=fullRoster();m.rosterYear=startYear;m._rosterTickYear=startYear;
   applyOrigin();
   if(createState.difficulty==="extreme"){S.cash=Math.min(S.cash,100);m.buzz=clamp(m.buzz-14);
     S.stats.health=clamp(S.stats.health-5)}
@@ -1253,6 +1376,6 @@ try{
 }catch(e){}
 wireCreation();
 Object.assign(window,{nextWeek,simulateMonth,showWeekReview,reviewGo,closeReview,openInbox,openMail,
-  acceptMailFeature,acceptMailInterview,claimMailPlaylist,declineMail,rosterMenu,artistCard,requestFeature,
+  acceptMailFeature,acceptMailInterview,claimMailPlaylist,declineMail,rosterMenu,rosterGenre,rosterSearch,artistCard,requestFeature,
   studioMenu,vaultMenu,worldPanel,openApp,openNews,togglePauseNotifs,toggleSound4,mainMenu,helpMenu,
   destinySheet,pickDestiny,gotoStep,MLS,tierFor,playerRank,startLife,doAction,release,promo,ENERGY_COSTS,RELEASE_ENERGY,PROMO_ENERGY,syncEnergy,energyCost});
