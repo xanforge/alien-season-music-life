@@ -9,6 +9,7 @@ sandbox.window=sandbox;sandbox.addEventListener=()=>{};sandbox.window.ALIEN_SEAS
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/systems.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -41,4 +42,13 @@ if(run("Object.keys(ACTIONS).length")<60)throw new Error("expansion actions miss
 console.log("daily:",run("JSON.stringify(dailyChallengeInfo())"));
 console.log("save bytes:",(store["alien-season-save-v1"]||"").length);
 if(run("S.songs.length+S.albums.length")<5)throw new Error("too few releases");
+const syscheck=run(`setFocus("money");ensureObjectives(true);SYS().objectives[0].target=objectiveMetric(SYS().objectives[0].id);claimObjective(0);JSON.stringify({version:SYS().version,focus:SYS().focus,overall:overallRating(),readiness:releaseReadiness(),financial:financialHealth(),objectives:SYS().objectives.length,done:SYS().objectivesDone,timeline:SYS().timeline.length,recommendations:recommendations().length,actions:SYS().totalActions})`);
+console.log("systems:",syscheck);
+if(run("SYS().version")!==3)throw new Error("systems version missing");
+if(run("SYS().objectives.length")!==3)throw new Error("annual objectives missing");
+if(run("SYS().objectivesDone")<1)throw new Error("objective claim failed");
+if(run("recommendations().length")<1)throw new Error("recommendations missing");
+if(run("SYS().timeline.length")<1)throw new Error("timeline missing");
+if(run("ACHIEVEMENTS.length")<40)throw new Error("v3 achievements missing");
+if(run("QUESTS.length")<22)throw new Error("v3 quests missing");
 console.log("SIM_TEST_OK");

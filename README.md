@@ -18,6 +18,25 @@ name to the next generation.
 
 ## Features
 
+### v3.0 — Premium interface + full systems upgrade
+- **Artist Command Center**: overall S–E rating, annual focus (Craft/Fame/
+  Money/Health/Family/Empire), smart recommendations and risk level
+- **Connected life systems**: stress, burnout, creativity, momentum,
+  reputation, audience loyalty and credit respond to actions, releases,
+  debt, fame, scandal, recovery and focus every year
+- **Annual objectives**: three contextual goals with progress and cash
+  rewards, regenerated around age, state and chosen focus
+- **Health scores**: life balance, release readiness, financial health,
+  relationship health, empire health and catalogue momentum
+- **Legacy timeline**: automatic milestones from first record to empire,
+  family, certifications and millionaire status
+- **Save integrity**: v1/v2 migration, previous-save backup per slot and
+  automatic recovery if the primary save is corrupted
+- **Premium mobile interface**: artist cover card, floating age dock,
+  bottom icon navigation, glass command dashboard, larger touch targets,
+  density/high-contrast/reduced-motion/haptics controls, keyboard tabs 1–7
+- 40 achievements and 22 quests; still fully offline
+
 ### v2.0 — Full Blown expansion
 - **Empire tab**: manager/PR/security/entourage team, businesses (fashion,
   perfume, restaurant, sports team, podcast network, film studio…),
@@ -36,7 +55,7 @@ name to the next generation.
 - **Customisation**: avatar creator, 6 themes, Pidgin/English toggle,
   larger-text mode, custom scenarios, daily challenge seed, mod pack
   import/export, share-your-legacy, local leaderboard
-- 32 achievements, 16 quests, 60+ actions — still fully offline
+- 40 achievements, 22 quests, 60+ actions — still fully offline
 
 
 - Whole-life sim: childhood, school, university, jobs, love, marriage, kids,
@@ -51,7 +70,7 @@ name to the next generation.
   life events with choices, awards season
 - Money: salary, royalties, investments, assets, bills, debt, brand deals,
   sync placements, festival headlines, fan-club memberships
-- **Quests & achievements**: 16 chapter goals with rewards, 32 trophies
+- **Quests & achievements**: 22 chapter goals with rewards, 40 trophies
 - **Release strategy**: custom titles, promo budgets, rival/contact collabs,
   genre pivots, relocation, therapy, per-person hangouts/gifts
 - Year recap card, certification badges, biggest-record callout, dual

@@ -50,3 +50,17 @@
 - Rewarded ads after ad-network approval (boost hook already wired)
 - Optional leaderboard backend (would break pure-offline; keep opt-in)
 - Licensed beat packs / real audio previews for releases
+
+
+## v3.0.0 — Premium interface + full systems upgrade
+
+- Artist Command Center with overall rating, focus planning, annual
+  objectives, smart recommendations and combined risk level.
+- Connected stress/burnout/creativity/momentum/reputation/loyalty/credit
+  systems with action, release and yearly effects.
+- Derived life-balance, release-readiness, financial, relationship,
+  empire and catalogue-momentum scores.
+- Automatic legacy timeline and additional achievements/quests.
+- Backward-compatible save migration, per-slot backup and recovery.
+- Premium mobile-first visual system: artist cover, floating docks,
+  bottom navigation, glass panels and accessibility/interface controls.
