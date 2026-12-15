@@ -28,8 +28,14 @@ name to the next generation.
   independent at 85% royalties
 - Gigs, tours, merch, promo, social content, networking, rivals, random
   life events with choices, awards season
-- Money: salary, royalties, investments, assets, bills, debt
-- **Fully offline saves** (localStorage), export/import save files, autosave
+- Money: salary, royalties, investments, assets, bills, debt, brand deals,
+  sync placements, festival headlines, fan-club memberships
+- **Quests & achievements**: 10 chapter goals with rewards, 18 trophies
+- **Release strategy**: custom titles, promo budgets, rival/contact collabs,
+  genre pivots, relocation, therapy, per-person hangouts/gifts
+- Year recap card, certification badges, biggest-record callout, dual
+  fans/net-worth chart, avatar picker, random names, Space = age up
+- **Fully offline saves**: 3 save slots (localStorage), export/import, autosave
 - Monetization-ready: Premium Pass / Remove Ads / Supporter Pack checkout
   links + rewarded-ads hooks in `js/config.js` (empty = "coming soon",
   never fake purchases)

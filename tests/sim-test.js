@@ -4,7 +4,7 @@ const store={};
 const el=()=>({classList:{add(){},remove(){},toggle(){}},style:{},addEventListener(){},textContent:"",innerHTML:"",disabled:false,dataset:{},value:"x"});
 const sandbox={console,Math,JSON,Date,setTimeout,clearTimeout,Blob:class{},URL:{createObjectURL:()=>"",revokeObjectURL(){}},
  localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]},
- navigator:{},location:{protocol:"file:"},document:{querySelector:()=>el(),querySelectorAll:()=>[],createElement:()=>el()}};
+ navigator:{},location:{protocol:"file:"},document:{querySelector:()=>el(),querySelectorAll:()=>[],createElement:()=>el(),addEventListener(){},body:{appendChild(){}}}};
 sandbox.window=sandbox;sandbox.addEventListener=()=>{};sandbox.window.ALIEN_SEASON_CONFIG={checkout:{},ads:{}};
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
@@ -22,7 +22,9 @@ for(let y=0;y<95;y++){
   const alive=run("S.alive"),age=run("S.age");
   if(!alive){console.log("died at",age);break}
 }
-console.log(run(`JSON.stringify({age:S.age,alive:S.alive,fame:Math.round(S.fame),fans:S.fans,cash:Math.round(S.cash),worth:Math.round(netWorth()),singles:S.songs.length,albums:S.albums.length,awards:S.awards,certs:S.certifications,legacy:legacyScore(),journal:S.journal.length})`));
+console.log(run(`JSON.stringify({age:S.age,alive:S.alive,fame:Math.round(S.fame),fans:S.fans,cash:Math.round(S.cash),worth:Math.round(netWorth()),singles:S.songs.length,albums:S.albums.length,awards:S.awards,certs:S.certifications,legacy:legacyScore(),journal:S.journal.length,achievements:Object.keys(S.achievements).length,quests:Object.keys(S.questsDone).length,recap:!!S.lastRecap})`));
+if(run("Object.keys(S.achievements).length")<3)throw new Error("achievements not unlocking");
+if(run("Object.keys(S.questsDone).length")<2)throw new Error("quests not completing");
 console.log("save bytes:",(store["alien-season-save-v1"]||"").length);
 if(run("S.songs.length+S.albums.length")<5)throw new Error("too few releases");
 console.log("SIM_TEST_OK");

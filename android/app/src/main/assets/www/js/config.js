@@ -2,7 +2,7 @@
 // Fill these in when store/payment accounts exist. Empty = feature shows
 // "coming soon" instead of faking a purchase. Never put secret keys here.
 window.ALIEN_SEASON_CONFIG = {
-  version: "1.0.0",
+  version: "1.1.0",
   // Checkout links (e.g. Paystack / Flutterwave / Stripe Payment Links / Gumroad)
   checkout: {
     premiumPass: "",   // one-time: +2 actions/year, exclusive traits, no ads

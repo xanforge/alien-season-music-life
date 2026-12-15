@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b12">
+<meta name="theme-color" content="#08080f">
 <meta name="description" content="Alien Season — an original music life simulation. Live a whole life, build a catalogue, chase charts, tours, labels and legacy.">
 <title>Alien Season — Music Life Sim</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,11 +27,19 @@
         <p class="eyebrow">BIRTH → BEDROOM STUDIO → STADIUM → LEGACY</p>
         <h1>Live the life.<br><span>Make the catalogue.</span></h1>
         <p>An original life-and-music simulation: grow up, train your craft, release records, read contracts, tour, build relationships, survive fame — and decide what your name means after the final encore.</p>
+        <div class="hero-visual"><div class="vinyl" aria-hidden="true"></div>
+          <div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="hero-stats"><span><b>90+</b> year lives</span><span><b>Quests</b> &amp; achievements</span><span><b>3</b> save slots</span><span><b>100%</b> offline</span></div></div>
+        </div>
       </div>
       <form id="createForm" class="card form">
         <h2>Start a new life</h2>
-        <label>Your name<input id="nameInput" maxlength="32" value="Alex Rivers" required></label>
+        <label>Save slot</label>
+        <div class="slot-row" id="slotRow"></div>
+        <label>Your name<span class="input-row"><input id="nameInput" maxlength="32" value="Alex Rivers" required><button type="button" class="ghost" id="randomNameBtn" title="Random name">🎲</button></span></label>
         <label>Stage name<input id="stageInput" maxlength="32" value="ALIEN SEASON" required></label>
+        <label>Avatar</label>
+        <div class="avatar-picker" id="avatarPicker"></div>
         <div class="grid2">
           <label>Hometown<select id="townInput">
             <option>Warri, Nigeria</option><option>Lagos, Nigeria</option><option>Accra, Ghana</option>
@@ -64,6 +72,8 @@
         <article><b>🎙️ Real catalogue</b><span>Singles, albums, charts, streams, royalties, certifications.</span></article>
         <article><b>📄 Label deals</b><span>Advances, royalty splits, terms — read before you sign.</span></article>
         <article><b>🏟️ Tours &amp; legacy</b><span>Gigs to stadiums, awards, rivals, trends, next generation.</span></article>
+        <article><b>🎯 Quests &amp; trophies</b><span>Chapter goals with rewards and 18 achievements to unlock.</span></article>
+        <article><b>🎛️ Release strategy</b><span>Name your record, pick promo budget, collabs and trend plays.</span></article>
       </div>
     </section>
 
@@ -78,6 +88,7 @@
         <div class="moneybox"><small>NET WORTH</small><strong id="netWorth">$0</strong><span id="cashLine">Cash $0</span></div>
       </section>
 
+      <section id="recapSlot"></section>
       <section class="stats card" id="statsCard"></section>
 
       <nav class="tabs" role="tablist">
@@ -99,7 +110,7 @@
   </main>
 
   <footer id="ageBar" class="agebar hidden">
-    <div><small id="ageLabel">Age 0</small><strong id="energyLabel">⚡ 4 actions</strong></div>
+    <div><small id="ageLabel">Age 0</small><strong id="energyLabel">⚡ 4 actions</strong><div class="energy-pips" id="energyPips"></div></div>
     <button id="ageBtn" class="primary age">AGE UP +1 YEAR</button>
   </footer>
 </div>
