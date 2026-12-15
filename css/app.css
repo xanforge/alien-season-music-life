@@ -545,3 +545,19 @@ main{max-width:760px;padding:12px 14px 210px}
 .roster-tools input,.roster-tools select{min-height:46px;border-radius:14px;border:1px solid #2b2b36;background:#101016;color:#fff;padding:0 13px;font:inherit;font-weight:700;min-width:0}
 .roster-tools select{max-width:44vw}
 @media(max-width:520px){.roster-tools{grid-template-columns:1fr}.roster-tools select{max-width:none;width:100%}}
+
+/* v6 Seasons & Legacy */
+.v6-hub{border-color:rgba(245,197,66,.35)}
+.v6-range{width:100%;accent-color:#f5c542;min-height:44px}
+.v6-chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip-btn{border:1px solid #2b2b36;background:#101016;color:#fff;border-radius:999px;
+ padding:9px 13px;font:inherit;font-weight:700;min-height:40px;cursor:pointer}
+.chip-btn:active{transform:scale(.97)}
+.v6-player{position:fixed;left:12px;right:12px;bottom:calc(148px + env(safe-area-inset-bottom));
+ z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;
+ background:rgba(16,16,22,.94);border:1px solid rgba(245,197,66,.45);color:#fff;
+ border-radius:999px;padding:9px 16px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.v6-player button{background:#f5c542;border:0;border-radius:999px;width:38px;height:38px;
+ font-size:16px;cursor:pointer;flex:0 0 auto}
+.v6-player.hidden{display:none}
+textarea.text-input{width:100%;box-sizing:border-box;resize:vertical}

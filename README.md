@@ -18,6 +18,44 @@ name to the next generation.
 
 ## Features
 
+### v6.0 — Seasons & Legacy (all feasible improvements)
+- **Audio / Beat Lab**: original WebAudio loops generated on-device per genre
+  (12 groove families covering all 32 genres — Afrobeats, Amapiano, trap,
+  lo-fi…), UI sound effects, volume slider, mute / music / SFX toggles,
+  floating now-playing bar. No samples, no copyrighted audio, offline.
+- **Story arcs**: 4 branching arcs × 4 chapters (The First Door, The Fame
+  Tax, Build the House, The Long Echo) with age/fame gates, 3 choices per
+  chapter, persistent story flags and arc-completion bonuses (⚡9/chapter).
+- **Monetization readiness**: store UI with Premium Pass, Season Pass,
+  Remove Ads and Supporter Pack; entitlement scaffolding (device restore +
+  optional `restoreEndpoint` in `js/config.js`), waitlist when checkout is
+  empty, rewarded-ad hook (`window.AlienAds.showRewarded`) that honestly
+  says "coming soon" until an ad network approves. No fake purchases —
+  entitlements are never granted from a click alone.
+- **Own-label depth**: name your label, scout & sign fictional roster
+  artists (advance + 30% label cut, 3-year deals), develop them (⚡12),
+  drop them with settlement, weekly roster streaming income, label
+  reputation, and negotiate-with-labels leverage moves.
+- **Festival circuit**: 8 fictional festivals across the year with lineups
+  from the roster, support/main/headline slots by fame, guarantee + merch
+  − costs P&L, history and in-season booking mail (⚡26 to play).
+- **Legacy**: past-careers archive (device-persistent), Hall of Fame
+  (your careers + industry icons + current run), dynasty heir focus
+  (voice/pen/business) applied to the next generation, label + archive
+  carry over on inheritance.
+- **Offline multiplayer (honest)**: async share codes (`AS6.…` with
+  checksum — tamper-evident) to compare careers and race fans/streams/
+  legacy over 4–8 weeks, imported rival cards, W–L record, and local
+  pass-and-play 8-week duels. No server, no fake matchmaking.
+- **Mod packs v2**: safe validated schema (multipliers clamped 0.5–2,
+  unknown fields stripped, no code execution), custom song-title words,
+  fan lines, theme/era/trend, 3 one-tap sample mods (Lagos Nights,
+  Bedroom Tapes, Stadium Arc), install/remove/export/import.
+- **Seasons**: 12 monthly limited-time challenges with progress tracking,
+  yearly refresh, season points and a free/premium season-pass track.
+- 94 energy-priced actions, 57 achievements, 32 quests; old saves migrate.
+
+
 ### v4.2 — 264-artist roster, 32 genres
 - **Roster expanded 27 → 264 fictional artists** (27 hand-written seeds +
   237 deterministically generated, same industry for every player), all

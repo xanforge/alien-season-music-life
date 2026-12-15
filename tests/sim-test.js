@@ -12,6 +12,7 @@ vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox)
 vm.runInContext(fs.readFileSync(__dirname+"/../js/systems.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/mls.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/realism.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/v6.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -165,4 +166,95 @@ if(r5.recoupBefore<=0||r5.recoupAfter>=r5.recoupBefore)throw new Error("recoupme
 if(r5.legs<5||r5.tourHistory<1)throw new Error("tour legs/history failed");
 if(r5.relAfter<=r5.relBefore)throw new Error("partner time did not improve relationship");
 if(!r5.htmlOk||r5.drama<1)throw new Error("realism UI/drama missing");
+
+// v6 Seasons & Legacy: audio data, story, store honesty, label, festivals,
+// legacy archive, async codes, mods v2, seasonal calendar, migration
+const v6check=run(`(()=>{
+ S.alive=true;S.age=30;S.fame=70;S.fans=Math.max(S.fans,900000);S.cash+=2000000;
+ S.energy=100;MLS().energy=100;delete S.v6;V6();
+ const migrated=!!S.v6&&S.v6.version===6;
+ /* audio: every roster genre has a generated beat; no ctx in node = graceful */
+ const genres=rosterGenres();
+ const beatsOk=genres.every(g=>{const b=genreBeat(g);return b.bpm>=60&&b.bpm<=160&&b.kick.length===16&&b.bass.length===16});
+ const beatGraceful=startBeat("Afrobeats")===false||nowPlaying().playing===true;stopBeat(true);
+ setAudio({vol:40,muted:false});const volOk=audioPrefs().vol===40;
+ /* story: unlock + branch choice + flag */
+ V6().story={arc:0,chapter:0,flags:{},done:[],choices:[],arcsDone:0};
+ S.age=17;S.fame=20;S.energy=100;
+ const ch=currentChapter();const storyOk=!!ch&&ch.unlocked;
+ chooseStory(0);const storyFlag=!!V6().story.flags.careful&&V6().story.chapter===1;
+ /* store honesty: no checkout config = no entitlement granted */
+ S.premium=false;delete prefs.entitlements;V6().store.entitlements={};
+ buyItem("premiumPass");
+ const honestStore=!hasEntitlement("premiumPass")&&V6().store.waitlist.includes("premiumPass");
+ applyEntitlement("premiumPass","test-restore");
+ const entitled=hasEntitlement("premiumPass")&&S.premium===true&&maxEnergy()===125;
+ restorePurchases();const restored=V6().store.restored>=1;
+ /* label depth: found via sign, develop, weekly income */
+ S.age=30;S.fame=70;S.cash+=1000000;
+ const scout=scoutPool()[0];
+ const signed=signToLabel(scout.id);
+ const rosterN=V6().label.roster.length;
+ const cashBefore=S.cash;const labelIncome=labelWeekly();
+ S.energy=100;MLS().energy=100;
+ const developed=developArtist(scout.id);
+ /* festivals: headline at high fame */
+ S.energy=100;MLS().energy=100;
+ const festBefore=V6().festivals.played;
+ const played=playFestival("lagosWave");
+ const festOk=played&&V6().festivals.played===festBefore+1&&V6().festivals.history.length>=1;
+ /* legacy archive + hall of fame */
+ const snap=archiveCareer(true);
+ const archiveN=loadArchive().length,hof=hallOfFame();
+ /* async codes: roundtrip + tamper rejection + challenge import */
+ const code=careerCode();const decoded=decodeCode(code);
+ let tamperRejected=false;
+ try{decodeCode(code.slice(0,-2)+"zz")}catch(e){tamperRejected=true}
+ const chCode=challengeCode("fans",2);
+ const imported=importCode(chCode);
+ const challengeOk=!!imported&&V6().multi.challenges.length>=1;
+ /* pass-and-play resolves over weeks */
+ startPassPlay("Rival Two");
+ let guard=0;while(V6().multi.passPlay&&guard++<12)nextWeek(true);
+ const passDone=!V6().multi.passPlay;
+ /* mods v2: validation, clamp, sample install, reject nameless */
+ const bad=validateMod({cashMult:99,evil:"x"});
+ const clamped=validateMod({name:"Test Mod",cashMult:99,fanMult:0,theme:"gold",songWordsA:["Alpha"]});
+ const installed=installMod(SAMPLE_MODS[0]);
+ const modOk=installed.ok&&V6().mods.installed.length>=1&&X().modFanMult>1;
+ removeMod(SAMPLE_MODS[0].name);
+ /* seasonal: force current month event progress + claim */
+ const ev=SEASON_EVENTS[currentMonth()];
+ seasonBaseline(ev);S.fans+=ev.target+100000;
+ if(ev.metric==="streams"){S.songs.unshift({title:"Season Test",type:"single",age:S.age,year:S.year,quality:80,streams:ev.target+100000,chart:0,earned:0,genre:S.genre,collab:""})}
+ if(ev.metric==="songs"){for(let i=0;i<ev.target;i++)S.songs.unshift({title:"Season "+i,type:"single",age:S.age,year:S.year,quality:80,streams:1000,chart:0,earned:0,genre:S.genre,collab:""})}
+ if(ev.metric==="festivals"){V6().festivals.played+=ev.target}
+ if(ev.metric==="fame"){S.fame=clamp(S.fame+ev.target+1)}
+ const claimed=claimSeason(ev.id);
+ const seasonOk=claimed&&V6().seasons.done>=1&&V6().seasons.points>=10;
+ const hubOk=v6HubHTML().includes("Beat Lab")&&v6HubHTML().includes("Async Arena");
+ return JSON.stringify({migrated,genres:genres.length,beatsOk,beatGraceful,volOk,
+  storyOk,storyFlag,honestStore,entitled,restored,signed,rosterN,labelIncome,developed,
+  festOk,headlined:V6().festivals.headlined,snapStage:snap&&snap.stage,archiveN,
+  hofN:hof.length,codeStage:decoded.stage,tamperRejected,challengeOk,passDone,
+  badOk:bad.ok,clampCash:clamped.mod.cashMult,clampFan:clamped.mod.fanMult,modOk,
+  seasonOk,hubOk,actions:Object.keys(ACTIONS).length,
+  achievements:ACHIEVEMENTS.length,quests:QUESTS.length})})()`);
+console.log("v6:",v6check);const v6=JSON.parse(v6check);
+if(!v6.migrated)throw new Error("v6 migration failed");
+if(v6.genres<32||!v6.beatsOk||!v6.volOk)throw new Error("audio beat data failed");
+if(!v6.storyOk||!v6.storyFlag)throw new Error("story arc failed");
+if(!v6.honestStore||!v6.entitled||!v6.restored)throw new Error("store honesty/entitlement failed");
+if(!v6.signed||v6.rosterN<1||!v6.developed)throw new Error("label depth failed");
+if(!v6.festOk)throw new Error("festival circuit failed");
+if(!v6.snapStage||v6.archiveN<1||v6.hofN<3)throw new Error("legacy archive/HoF failed");
+if(v6.codeStage!=="TESTER"&&!v6.codeStage)throw new Error("career code failed");
+if(!v6.tamperRejected||!v6.challengeOk||!v6.passDone)throw new Error("async multiplayer failed");
+if(v6.badOk||v6.clampCash!==2||v6.clampFan!==0.5||!v6.modOk)throw new Error("mod validation failed");
+if(!v6.seasonOk||!v6.hubOk)throw new Error("seasonal/hub failed");
+if(v6.achievements<54||v6.quests<31)throw new Error("v6 achievements/quests missing");
+/* every action incl. v6 ones is energy-priced */
+const unpriced6=run(`Object.keys(ACTIONS).filter(k=>!ENERGY_COSTS[k])`);
+if(unpriced6.length)throw new Error("unpriced v6 actions: "+unpriced6.join(","));
+
 console.log("SIM_TEST_OK");

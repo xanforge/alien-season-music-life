@@ -800,7 +800,7 @@ function worldPanelHTML(key){
       "<section class='card'><p class='fine' style='text-align:left'>"+(S.label?"Signed to <b>"+esc(S.label.name)+"</b> · you get "+S.label.royalty+"% artist royalty · recoupment left "+fmt$(window.REAL?REAL().recoup:0)+" · "+S.labelYearsLeft+" year(s) left.":"Independent: distributor keeps 15% of master; you keep publishing writer share. No advance, full freedom.")+"</p>"+
       "<div class='actions'><button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>Free to view</em></button>"+
       (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait.</span><em>Free</em></button>":"")+
-      "</div>"+actionCards(["labelBidding","labelEmpire"])+"</section>");
+      "</div>"+actionCards(["labelHQ","labelBidding","labelEmpire"])+"</section>");
     case "awards":return panelHTML("Awards","Trophies & honours",
       "<section class='card'><div class='kv'><div><small>Awards</small><strong>"+S.awards+"</strong></div><div><small>Certifications</small><strong>"+S.certifications+"</strong></div><div><small>Best chart</small><strong>"+(bestChartPeak()?"#"+bestChartPeak():"—")+"</strong></div><div><small>Legacy</small><strong>"+legacyScore()+"</strong></div></div>"+
       actionCards(["awardCeremony"])+achievementsHTML()+"</section>");
@@ -812,7 +812,7 @@ function worldPanelHTML(key){
       "<section class='card'><div class='kv'><div><small>Job</small><strong>"+esc(S.job||"None")+"</strong></div><div><small>Salary</small><strong>"+fmt$(S.salary)+"/yr</strong></div><div><small>Education</small><strong>"+esc(S.education)+"</strong></div><div><small>Smarts</small><strong>"+Math.round(S.stats.smarts)+"</strong></div></div>"+
       actionCards(["jobHunt","workHard","university","quitJob"])+"</section>");
     case "festivals":return panelHTML("Festivals","Big stages",
-      "<section class='card'>"+actionCards(["festival","gig","tour","worldTour"])+"</section>");
+      "<section class='card'>"+actionCards(["festivalCircuit","festival","gig","tour","worldTour"])+"</section>");
     case "management":return panelHTML("Management","Team & empire",
       "<section class='card'><p class='fine' style='text-align:left'>Team cost "+fmt$(teamCost())+"/yr · "+x.businesses.length+" businesses · "+x.employees+" employees · "+x.labelArtists+" label artists.</p>"+
       actionCards(["hireManager","hirePR","hireSecurity","hireEntourage","business","employees","labelEmpire"])+"</section>");
@@ -935,13 +935,20 @@ function settingsPanelHTML(key){
     return back+"<section class='card'><h3>👑 Memberships</h3><p class='fine' style='text-align:left'>Current: <b>"+(S.premium?"Premium":"Free tier")+"</b>. Checkout activates only when real payment links are configured — no fake purchases.</p>"+
       "<div class='shop-grid'>"+item("premiumPass","Premium Pass","More energy, exclusive traits, no ads.","$4.99")+
       item("removeAds","Remove Ads","Clean, uninterrupted life.","$2.99")+
-      item("supporterPack","Supporter Pack","Cosmetics + credits. Fund development.","$9.99")+"</div></section>";
+      item("supporterPack","Supporter Pack","Cosmetics + credits. Fund development.","$9.99")+
+      item("seasonPass","Season Pass","Premium seasonal track: bonus rewards.","$3.99")+"</div>"+
+      "<div class='actions' style='margin-top:12px'>"+
+      "<button class='action' onclick='storeMenu()'><b>🛍️ Full store</b><span>Entitlements & waitlist.</span><em>v6</em></button>"+
+      "<button class='action' onclick='restorePurchases()'><b>↩️ Restore purchases</b><span>Activate what you bought.</span><em>Honest</em></button>"+
+      "<button class='action' onclick='rewardedBoost()'><b>📺 Rewarded boost</b><span>+50⚡ when ads are live.</span><em>Coming soon</em></button></div></section>";
   }
   if(key==="general")return back+"<section class='card'><h3>⚙️ General</h3><div class='actions'>"+
     "<button class='action' onclick='toggleSound4()'><b>"+(soundOn?"🔊 Sound on":"🔇 Sound off")+"</b><span>Jingles & feedback.</span><em>Tap to toggle</em></button>"+
     "<button class='action' onclick='boost()'><b>⚡ +50 energy boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
     "<button class='action' onclick='scenarioMenu()'><b>🎬 Custom scenario</b><span>Next life modifiers.</span><em>"+SCENARIOS[prefs.scenario||"none"].name+"</em></button>"+
-    "<button class='action' onclick='dailyMenu()'><b>📅 Daily challenge</b><span>Seeded life for today.</span><em>"+dailyChallengeInfo().seed+"</em></button></div></section>"+systemsSettingsHTML();
+    "<button class='action' onclick='dailyMenu()'><b>📅 Daily challenge</b><span>Seeded life for today.</span><em>"+dailyChallengeInfo().seed+"</em></button>"+
+    "<button class='action' onclick='beatLabMenu()'><b>🎧 Beat Lab</b><span>Genre beats, volume, mute.</span><em>v6</em></button>"+
+    "<button class='action' onclick='modMenu()'><b>🧩 Mod packs</b><span>Safe v2 mods + samples.</span><em>v6</em></button></div></section>"+systemsSettingsHTML();
   if(key==="appearance")return back+settingsHTML();
   if(key==="performance")return back+systemsSettingsHTML();
   if(key==="save")return back+"<section class='card'><h3>💾 Save & backup</h3>"+

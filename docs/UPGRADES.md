@@ -1,5 +1,24 @@
 # Upgrades
 
+## v6.0.0 — Seasons & Legacy (implement-all pass)
+- Beat Lab audio: generated WebAudio genre loops (12 families / 32 genres),
+  UI SFX, volume/mute/music/SFX controls, now-playing bar. Offline, no samples.
+- Story: 4 branching arcs × 4 chapters, flags, gates, bonuses.
+- Store: Premium/Season Pass/Remove Ads/Supporter, entitlements + restore
+  scaffolding (`restoreEndpoint`), waitlist, rewarded-ad hook — all honest
+  coming-soon until checkout/ad accounts exist.
+- Label HQ: name/scout/sign/develop/drop roster artists, weekly label
+  income, reputation, negotiation leverage.
+- Festival circuit: 8 festivals, lineups, headline slots, guarantee+merch
+  −costs P&L, history, booking mail.
+- Legacy: past-career archive, Hall of Fame, dynasty heir focus, carry-over.
+- Async Arena: AS6 share codes (checksum), career comparison, metric
+  challenges, pass-and-play duels. No fake server.
+- Mods v2: validated safe schema, clamps, sample mods, title words/fan lines.
+- Seasonal calendar: 12 monthly challenges, points, pass tiers.
+- 94 actions (all energy-priced), 57 achievements, 32 quests, save migration.
+- Android versionCode 9 / 6.0.0, same dev keystore (installs over v1.1+).
+
 ## v4.2.0 — 264-artist roster across 32 genres
 - Roster 27 → 264 fictional artists: 27 hand-written seeds + 237 generated
   by a seeded PRNG (identical industry for every player), unique invented

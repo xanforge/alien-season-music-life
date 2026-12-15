@@ -1,0 +1,9 @@
+*.keystore
+*.jks
+keystore.properties
+android/app/build/
+android/build/
+android/.gradle/
+dist/
+node_modules/
+.DS_Store
