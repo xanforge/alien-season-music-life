@@ -1,0 +1,18 @@
+// Monetization + analytics configuration.
+// Fill these in when store/payment accounts exist. Empty = feature shows
+// "coming soon" instead of faking a purchase. Never put secret keys here.
+window.ALIEN_SEASON_CONFIG = {
+  version: "1.0.0",
+  // Checkout links (e.g. Paystack / Flutterwave / Stripe Payment Links / Gumroad)
+  checkout: {
+    premiumPass: "",   // one-time: +2 actions/year, exclusive traits, no ads
+    removeAds: "",
+    supporterPack: ""  // cosmetics + name in credits
+  },
+  // Rewarded ads: set provider + unit id when an ad network approves the app.
+  ads: { provider: "", rewardedUnitId: "", bannerUnitId: "" },
+  // Optional privacy-friendly analytics endpoint (POST JSON events).
+  analyticsEndpoint: "",
+  supportEmail: "",
+  privacyUrl: "privacy.html"
+};

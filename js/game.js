@@ -1,0 +1,359 @@
+"use strict";
+/* Alien Season — Music Life Sim. Original game. Fully offline saves. */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.round(rnd(a,b));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const fmt$=n=>{const s=n<0?"-$":"$";n=Math.abs(Math.round(n));if(n>=1e9)return s+(n/1e9).toFixed(2)+"B";if(n>=1e6)return s+(n/1e6).toFixed(2)+"M";if(n>=1e3)return s+(n/1e3).toFixed(1)+"K";return s+n};
+const fmtN=n=>{n=Math.round(n);if(n>=1e9)return (n/1e9).toFixed(2)+"B";if(n>=1e6)return (n/1e6).toFixed(2)+"M";if(n>=1e3)return (n/1e3).toFixed(1)+"K";return ""+n};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SAVE_KEY="alien-season-save-v1", PREF_KEY="alien-season-prefs-v1";
+const GENRES=["Afrobeats","Hip-Hop","Pop","R&B","Rock","Electronic","Amapiano","Indie"];
+const LABELS=[{name:"Basement Tapes",advance:2000,royalty:35,years:2},{name:"Nova Sound",advance:25000,royalty:22,years:3},{name:"Goldline Records",advance:150000,royalty:16,years:4},{name:"Empire Audio",advance:600000,royalty:12,years:5}];
+const RIVAL_NAMES=["KAIRO","Luna Vale","DJ Meridian","Sade Bloom","Young Comet","NOVA REY","Tobi Gold","Vex Monroe","Amara Sky","Rico Static"];
+const SONG_A=["Midnight","Golden","Electric","Broken","Lagos","Neon","Paper","Velvet","Savage","Lonely","Crystal","Burning","Silent","Wild","Fever","Diamond"];
+const SONG_B=["Season","Heart","Lights","Dreams","Rain","Kings","Angels","Static","Paradise","Echoes","Fire","Mirror","Runaway","Prayers","Gravity","Summer"];
+const PEOPLE_FIRST=["Mama","Papa","Zara","Tunde","Ivy","Marcus","Nia","Leo","Ada","Jide","Sofia","Kofi"];
+let S=null, tab="life", soundOn=true, deferredInstall=null;
+let prefs=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
+soundOn=prefs.sound!==false;
+
+function newLife(o){
+  const hard=o.difficulty==="hard", chill=o.difficulty==="chill";
+  return {v:1,name:o.name,stage:o.stage,town:o.town,genre:o.genre,trait:o.trait,difficulty:o.difficulty,
+   age:0,year:2026,energy:4,alive:true,generation:1,
+   stats:{happiness:ri(55,85),health:ri(60,92),smarts:ri(35,85),looks:ri(35,90)},
+   skills:{voice:ri(2,14),instrument:ri(2,12),writing:ri(2,14),production:ri(0,10),stage:ri(2,12)},
+   cash:hard?50:chill?900:300,investments:0,assets:[],debt:0,
+   fame:0,fans:0,followers:0,monthlyListeners:0,
+   education:"None",job:null,salary:0,university:false,
+   label:null,labelYearsLeft:0,independent:true,
+   songs:[],albums:[],awards:0,certifications:0,tours:0,shows:0,merchLevel:0,studioLevel:0,
+   partner:null,married:false,kids:0,
+   people:[{name:"Mama",role:"Mother",bond:ri(65,95)},{name:"Papa",role:"Father",bond:ri(50,90)},{name:pick(PEOPLE_FIRST),role:"Childhood friend",bond:ri(45,85)}],
+   rivals:RIVAL_NAMES.slice(0,5).map(n=>({name:n,fame:ri(5,60),genre:pick(GENRES)})),
+   trend:pick(GENRES),journal:[],history:[],premium:!!prefs.premium,
+   flags:{},lastReleaseAge:-9,boostUsedYear:-1,legacyScore:0};
+}
+function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){toast("Save failed: storage full")}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));return s&&s.v===1?s:null}catch(e){return null}}
+function log(msg){S.journal.unshift({age:S.age,msg});S.journal=S.journal.slice(0,120)}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),2600)}
+function beep(f=660){if(!soundOn)return;try{const C=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(.06,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+.18);o.connect(g).connect(C.destination);o.start();o.stop(C.currentTime+.2)}catch(e){}}
+function track(event,data={}){const url=(window.ALIEN_SEASON_CONFIG||{}).analyticsEndpoint;if(!url||!navigator.onLine)return;try{fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({event,data,ts:Date.now()}),keepalive:true}).catch(()=>{})}catch(e){}}
+function traitMult(kind){const t=S.trait;if(kind==="voice"&&t==="voice")return 1.6;if(kind==="writing"&&t==="pen")return 1.6;if(kind==="production"&&t==="producer")return 1.6;if(kind==="money"&&t==="hustle")return 1.35;if(kind==="fans"&&t==="charisma")return 1.4;return 1}
+function netWorth(){return S.cash+S.investments-S.debt+S.assets.reduce((a,x)=>a+x.value,0)}
+function careerTier(){const f=S.fame;return f>=90?"Global Icon":f>=75?"Superstar":f>=55?"Star":f>=35?"Rising Artist":f>=18?"Buzzing":f>=5?"Underground":"Unknown"}
+function maxEnergy(){return S.premium?6:4}
+function spend(n=1){if(S.energy<n){toast("No actions left — age up, or use a boost in Legacy.");return false}S.energy-=n;return true}
+function pay(cost){if(S.cash<cost){toast("Not enough cash ("+fmt$(cost)+" needed)");return false}S.cash-=cost;return true}
+function gainFans(n){n=Math.round(n*traitMult("fans"));S.fans=Math.max(0,S.fans+n);S.followers=Math.max(0,S.followers+Math.round(n*rnd(.7,1.5)));S.monthlyListeners=Math.max(0,Math.round(S.fans*rnd(.8,2.4)))}
+function skillAvg(){const k=S.skills;return (k.voice+k.writing+k.production+k.stage+k.instrument)/5}
+
+/* ---------- Actions ---------- */
+const ACTIONS={
+ study:{tab:"life",icon:"📚",name:"Study harder",desc:"Smarts up. School performance improves.",min:5,fn(){S.stats.smarts=clamp(S.stats.smarts+rnd(2,6));S.stats.happiness=clamp(S.stats.happiness-1);log("You buried yourself in books. Smarts rising.")}},
+ library:{tab:"life",icon:"🏛️",name:"Library day",desc:"Free smarts + songwriting inspiration.",min:5,fn(){S.stats.smarts=clamp(S.stats.smarts+rnd(1,4));S.skills.writing=clamp(S.skills.writing+rnd(.5,2)*traitMult("writing"));log("Library day. A line you read becomes a hook.")}},
+ gym:{tab:"life",icon:"🏋️",name:"Gym / training",desc:"Health + looks up.",min:8,cost:()=>S.age>=18?120:0,fn(){S.stats.health=clamp(S.stats.health+rnd(2,6));S.stats.looks=clamp(S.stats.looks+rnd(1,3));log("Training paid off — stronger, sharper.")}},
+ meditate:{tab:"life",icon:"🧘",name:"Meditate & rest",desc:"Happiness + health up.",min:5,fn(){S.stats.happiness=clamp(S.stats.happiness+rnd(3,7));S.stats.health=clamp(S.stats.health+rnd(1,3));log("You protected your peace this year.")}},
+ doctor:{tab:"life",icon:"🩺",name:"Doctor checkup",desc:"Catch problems early. Health up.",min:0,cost:()=>S.age>=18?250:0,fn(){S.stats.health=clamp(S.stats.health+rnd(3,8));log("Checkup done. Doctor says keep going.")}},
+ vacation:{tab:"life",icon:"✈️",name:"Vacation",desc:"Big happiness, costs money.",min:16,cost:()=>1200+S.fame*60,fn(){S.stats.happiness=clamp(S.stats.happiness+rnd(8,15));gainFans(S.fame*8);log("Vacation reset your soul. Fans loved the photos.")}},
+ voice:{tab:"music",icon:"🎤",name:"Voice lessons",desc:"Train vocals. Core for singers/rappers.",min:6,cost:()=>S.age>=18?300:0,fn(){S.skills.voice=clamp(S.skills.voice+rnd(3,7)*traitMult("voice"));log("Voice lessons: range and control improving.")}},
+ instrument:{tab:"music",icon:"🎸",name:"Instrument practice",desc:"Guitar/keys. Stage credibility up.",min:5,cost:()=>S.age>=18?250:0,fn(){S.skills.instrument=clamp(S.skills.instrument+rnd(3,7));S.skills.stage=clamp(S.skills.stage+rnd(.5,2));log("Hours of practice. Fingers remember now.")}},
+ write:{tab:"music",icon:"✍️",name:"Write songs",desc:"Songwriting up. Better records later.",min:8,fn(){S.skills.writing=clamp(S.skills.writing+rnd(3,7)*traitMult("writing"));S.stats.happiness=clamp(S.stats.happiness+2);log("Notebook full. One song feels special.")}},
+ produce:{tab:"music",icon:"🎛️",name:"Bedroom production",desc:"Beats & mixing skill up.",min:10,cost:()=>S.studioLevel?0:150,fn(){S.skills.production=clamp(S.skills.production+rnd(3,7)*traitMult("production")*(1+S.studioLevel*.15));log("You cooked beats until 3am.")}},
+ freestyle:{tab:"music",icon:"🔥",name:"Freestyle / open mic",desc:"Stage skill + small buzz.",min:12,fn(){S.skills.stage=clamp(S.skills.stage+rnd(2,6));const n=ri(5,60)+S.skills.stage*2;gainFans(n);S.fame=clamp(S.fame+rnd(.2,1.2));log("Open mic went crazy. +"+fmtN(n)+" fans.")}},
+ social:{tab:"social",icon:"📱",name:"Post content",desc:"Clips, snippets, personality. Fans up.",min:12,fn(){const viral=Math.random()<.08+S.fame/600;const n=Math.round((ri(20,300)+S.followers*rnd(.01,.06))*(viral?rnd(5,15):1));gainFans(n);S.fame=clamp(S.fame+(viral?rnd(2,5):rnd(.1,.8)));log(viral?"A clip went VIRAL. +"+fmtN(n)+" fans!":"You posted consistently. +"+fmtN(n)+" fans.")}},
+ network:{tab:"social",icon:"🤝",name:"Network",desc:"Meet producers, DJs, promoters.",min:15,cost:()=>200,fn(){S.skills.stage=clamp(S.skills.stage+rnd(1,3));gainFans(ri(30,400));if(Math.random()<.35){const p={name:pick(PEOPLE_FIRST)+" "+pick(["Beats","Wave","Stone","Cole","Reyes"]),role:"Industry contact",bond:ri(40,75)};S.people.push(p);log("You connected with "+p.name+" ("+p.role+").")}else log("Rooms entered, hands shaken, numbers saved.")}},
+ family:{tab:"social",icon:"🏠",name:"Family time",desc:"Bonds + happiness up.",min:0,fn(){S.people.forEach(p=>{if(/Mother|Father|friend/.test(p.role))p.bond=clamp(p.bond+rnd(3,8))});S.stats.happiness=clamp(S.stats.happiness+rnd(3,7));log("Family time. Grounding.")}},
+ date:{tab:"social",icon:"💘",name:"Date someone",desc:"Find a partner. Looks/charisma help.",min:16,fn(){const chance=.35+S.stats.looks/250+(S.trait==="charisma"?.15:0);if(Math.random()<chance){S.partner=pick(PEOPLE_FIRST)+" "+pick(["Love","Hart","Moon","Silva","Ade"]);S.people.push({name:S.partner,role:"Partner",bond:ri(55,85)});S.stats.happiness=clamp(S.stats.happiness+8);log("You started dating "+S.partner+".")}else{S.stats.happiness=clamp(S.stats.happiness-3);log("Dating this year went nowhere. Focus on the music.")}}},
+ partnerTime:{tab:"social",icon:"❤️",name:"Partner time",desc:"Keep the relationship strong.",min:16,need:()=>!!S.partner,cost:()=>300,fn(){const p=S.people.find(x=>x.role==="Partner"||x.role==="Spouse");if(p)p.bond=clamp(p.bond+rnd(5,12));S.stats.happiness=clamp(S.stats.happiness+rnd(4,9));log("Quality time with "+S.partner+".")}},
+ marry:{tab:"social",icon:"💍",name:"Propose / marry",desc:"Wedding costs. Legacy grows.",min:20,need:()=>!!S.partner&&!S.married,cost:()=>3000,fn(){S.married=true;const p=S.people.find(x=>x.role==="Partner");if(p)p.role="Spouse";S.stats.happiness=clamp(S.stats.happiness+12);gainFans(S.fame*20);log("You married "+S.partner+". The internet cried happy tears.")}},
+ kid:{tab:"social",icon:"👶",name:"Have a child",desc:"Family + future generation.",min:20,need:()=>S.married,cost:()=>2000,fn(){S.kids++;S.stats.happiness=clamp(S.stats.happiness+10);S.cash-=0;log("Baby #"+S.kids+" arrived. A new verse in the family song.")}},
+ jobHunt:{tab:"career",icon:"💼",name:"Find a job",desc:"Steady salary while music grows.",min:16,fn(){const base=S.university?ri(28000,65000):S.stats.smarts>65?ri(16000,34000):ri(8000,20000);S.job=pick(S.university?["Software Developer","Marketing Manager","Teacher","Accountant","Designer"]:["Retail Associate","Delivery Rider","Studio Assistant","Barista","Security Officer","Sales Rep"]);S.salary=base;log("New job: "+S.job+" — "+fmt$(base)+"/yr.")}},
+ workHard:{tab:"career",icon:"📈",name:"Work harder",desc:"Raise / promotion chance.",min:16,need:()=>!!S.job,fn(){if(Math.random()<.55){const r=Math.round(S.salary*rnd(.05,.2));S.salary+=r;log("Raise! Salary now "+fmt$(S.salary)+"/yr.")}else{S.stats.happiness=clamp(S.stats.happiness-4);log("Grind year. No raise, just tired.")}}},
+ university:{tab:"career",icon:"🎓",name:"University",desc:"Degree unlocks better jobs. Costs money.",min:17,need:()=>!S.university,cost:()=>6000,fn(){if(S.stats.smarts<45){toast("Smarts too low — study first");S.cash+=6000;S.energy++;return}S.university=true;S.education="Degree";S.stats.smarts=clamp(S.stats.smarts+8);log("Graduated! Degree secured.")}},
+ quitJob:{tab:"career",icon:"🚪",name:"Quit job",desc:"All-in on music. Risky, freeing.",min:16,need:()=>!!S.job,fn(){log("You quit "+S.job+". Music or nothing now.");S.job=null;S.salary=0;S.stats.happiness=clamp(S.stats.happiness+5)}},
+ gig:{tab:"career",icon:"🎪",name:"Book a gig",desc:"Live show: pay + fans scale with fame.",min:14,fn(){const payAmt=Math.round((150+S.fame*S.fame*4+S.skills.stage*12)*rnd(.7,1.5)*traitMult("money"));S.cash+=payAmt;S.shows++;const n=Math.round(ri(20,200)+S.fame*S.fame*.6);gainFans(n);S.skills.stage=clamp(S.skills.stage+rnd(1,3));S.fame=clamp(S.fame+rnd(.3,1.5));log("Gig done: "+fmt$(payAmt)+" + "+fmtN(n)+" fans.")}},
+ tour:{tab:"career",icon:"🚌",name:"Go on tour",desc:"Big money + fame. Needs buzz (fame 15+).",min:16,need:()=>S.fame>=15,cost:()=>3000+S.fame*250,fn(){const gross=Math.round((S.fame*S.fame*55+S.fans*1.2)*rnd(.7,1.6));S.cash+=gross;S.tours++;const n=Math.round(S.fans*rnd(.08,.3)+ri(500,5000));gainFans(n);S.fame=clamp(S.fame+rnd(2,6));S.stats.health=clamp(S.stats.health-rnd(2,7));log("Tour complete: "+fmt$(gross)+" gross, +"+fmtN(n)+" fans. Voice needs rest.")}},
+ merch:{tab:"career",icon:"👕",name:"Merch drop",desc:"Sell merch to your fanbase.",min:14,need:()=>S.fans>=200,cost:()=>800+S.merchLevel*700,fn(){S.merchLevel++;const rev=Math.round(S.fans*rnd(.4,1.8)*(1+S.merchLevel*.2));S.cash+=rev;log("Merch drop #"+S.merchLevel+" earned "+fmt$(rev)+".")}},
+ invest:{tab:"assets",icon:"📊",name:"Invest $1,000",desc:"Market exposure. Returns vary yearly.",min:18,need:()=>S.cash>=1000,fn(){S.cash-=1000;S.investments+=1000;log("Invested $1,000.")}},
+ studio:{tab:"assets",icon:"🎚️",name:"Upgrade studio",desc:"Better production & record quality.",min:14,cost:()=>1500*(S.studioLevel+1),fn(){S.studioLevel++;log("Studio upgraded to level "+S.studioLevel+".")}},
+ house:{tab:"assets",icon:"🏡",name:"Buy a home",desc:"Asset + happiness. Price scales.",min:18,need:()=>S.cash>=60000,fn(){const price=Math.min(S.cash,ri(60000,400000));S.cash-=price;S.assets.push({name:"Home",value:price});S.stats.happiness=clamp(S.stats.happiness+10);log("Bought a home for "+fmt$(price)+".")}},
+ car:{tab:"assets",icon:"🚗",name:"Buy a car",desc:"Flex + convenience.",min:17,need:()=>S.cash>=8000,fn(){const price=Math.min(S.cash,ri(8000,90000));S.cash-=price;S.assets.push({name:"Car",value:price});S.stats.happiness=clamp(S.stats.happiness+6);gainFans(S.fame*5);log("New car: "+fmt$(price)+".")}},
+ charity:{tab:"life",icon:"🕊️",name:"Give back",desc:"Charity / community. Karma + fans.",min:12,need:()=>S.cash>=200,fn(){const amt=Math.min(S.cash,Math.max(200,Math.round(S.cash*.02)));S.cash-=amt;S.stats.happiness=clamp(S.stats.happiness+6);gainFans(S.fame*10);S.flags.karma=(S.flags.karma||0)+1;log("Gave "+fmt$(amt)+" back to the community.")}},
+};
+function doAction(key){
+  const a=ACTIONS[key];if(!a||!S.alive)return;
+  if(S.age<a.min){toast("Unlocks at age "+a.min);return}
+  if(a.need&&!a.need()){toast("Requirement not met yet");return}
+  if(!spend(1))return;
+  const cost=a.cost?a.cost():0;
+  if(cost&&!pay(cost)){S.energy++;return}
+  a.fn();beep(720);save();render();
+}
+
+/* ---------- Music releases ---------- */
+function recordQuality(){return clamp(skillAvg()*1.05+S.studioLevel*4+rnd(-12,16)+(S.genre===S.trend?7:0))}
+function release(type){
+  if(!S.alive)return;
+  if(S.age<12){toast("Start releasing from age 12");return}
+  if(S.lastReleaseAge===S.age&&type!=="single"){toast("One album per year");return}
+  const cost=type==="album"?2500+S.studioLevel*800:600;
+  if(!spend(1))return;
+  if(!pay(cost)){S.energy++;return}
+  const q=recordQuality();
+  const title=pick(SONG_A)+" "+pick(SONG_B);
+  const base=(S.fans*.35+S.followers*.12+Math.pow(S.fame,2.1)*90+ri(200,4000))*(q/55)*(type==="album"?2.6:1);
+  const streams=Math.max(300,Math.round(base*rnd(.5,1.9)));
+  const chart=q>82&&streams>2e6?ri(1,5):q>70&&streams>6e5?ri(3,20):q>58&&streams>1.5e5?ri(15,60):q>45?ri(55,100):0;
+  const royaltyRate=S.label?(100-S.label.royalty)/100:.85;
+  const earned=Math.round(streams*.0035*royaltyRate*traitMult("money"));
+  S.cash+=earned;
+  const rec={title,type,age:S.age,year:S.year,quality:Math.round(q),streams,chart,earned,genre:S.genre};
+  (type==="album"?S.albums:S.songs).unshift(rec);
+  S.lastReleaseAge=S.age;
+  const newFans=Math.round(streams*rnd(.003,.018));gainFans(newFans);
+  S.fame=clamp(S.fame+(chart&&chart<=10?rnd(4,9):chart?rnd(1.5,4):rnd(.3,1.4))*(q/70));
+  if(streams>=10e6){S.certifications++;log("💎 DIAMOND! '"+title+"' passed 10M streams.")}
+  else if(streams>=2e6){S.certifications++;log("🏆 PLATINUM! '"+title+"' passed 2M streams.")}
+  else if(streams>=5e5){S.certifications++;log("🥇 GOLD! '"+title+"' passed 500K streams.")}
+  log("Released "+type+" '"+title+"' (quality "+Math.round(q)+") — "+fmtN(streams)+" streams"+(chart?", chart #"+chart:"")+", earned "+fmt$(earned)+".");
+  if(chart===1){S.awards++;log("👑 NUMBER ONE! '"+title+"' topped the chart.")}
+  beep(880);track("release",{type,chart});save();render();
+  showModal("<h2>"+(type==="album"?"💿":"🎵")+" "+esc(title)+"</h2><p>Quality <b>"+Math.round(q)+"/100</b> · "+fmtN(streams)+" streams"+(chart?" · Chart peak <b>#"+chart+"</b>":" · Did not chart")+"<br>Earned <b>"+fmt$(earned)+"</b> · +"+fmtN(newFans)+" fans"+(S.genre===S.trend?"<br>🔥 Your genre is trending this year — bonus applied.":"")+"</p><button class='primary big' onclick='closeModal()'>Keep building</button>");
+}
+function promo(){
+  if(S.age<12){toast("Promo unlocks at 12");return}
+  if(!spend(1))return;
+  const cost=500+S.fame*120;
+  if(!pay(cost)){S.energy++;return}
+  const n=Math.round((ri(300,3000)+S.followers*rnd(.03,.12))*traitMult("money"));gainFans(n);
+  S.fame=clamp(S.fame+rnd(.5,2.2));log("Promo campaign: +"+fmtN(n)+" fans.");
+  beep(760);save();render();
+}
+function labelOffers(){
+  const eligible=LABELS.filter((l,i)=>S.fame>=[3,18,40,65][i]||skillAvg()>=[25,45,65,80][i]);
+  if(!eligible.length){showModal("<h2>📄 No offers yet</h2><p>Labels notice fame and craft. Grow skills to 25+ or fame to 3+, release music, post content, play gigs — then check again. Staying independent keeps 85% of royalties.</p><button class='primary big' onclick='closeModal()'>Back to work</button>");return}
+  const html=eligible.map((l,i)=>"<button class='choice' onclick='signLabel("+LABELS.indexOf(l)+")'><b>"+l.name+"</b><small>Advance "+fmt$(l.advance)+" · Label takes "+l.royalty+"% of royalties · "+l.years+"-year deal</small></button>").join("");
+  showModal("<h2>📄 Label offers</h2><p>Advances are real money now; royalty cuts are real money later. Independent = 85% royalties, no advance, full freedom.</p>"+html+"<button class='choice' onclick='closeModal()'><b>Stay independent</b><small>Keep 85% royalties</small></button>");
+}
+function signLabel(i){
+  const l=LABELS[i];S.label={...l};S.labelYearsLeft=l.years;S.independent=false;S.cash+=l.advance;
+  S.fame=clamp(S.fame+3);gainFans(ri(1000,8000)+S.fame*100);
+  log("Signed with "+l.name+"! Advance "+fmt$(l.advance)+", label takes "+l.royalty+"% for "+l.years+" years.");
+  closeModal();beep(990);save();render();
+}
+function leaveLabel(){
+  if(!S.label)return;
+  const buyout=S.labelYearsLeft*20000;
+  showModal("<h2>Leave "+esc(S.label.name)+"?</h2><p>"+S.labelYearsLeft+" year(s) left. Buyout: <b>"+fmt$(buyout)+"</b>. Or wait it out.</p><button class='choice' onclick='confirmLeave("+buyout+")'><b>Buy out contract</b><small>Pay "+fmt$(buyout)+", go independent (85% royalties)</small></button><button class='choice' onclick='closeModal()'><b>Stay</b><small>Honour the deal</small></button>");
+}
+function confirmLeave(buyout){if(!pay(buyout))return;log("Bought out of "+S.label.name+". Independent again.");S.label=null;S.labelYearsLeft=0;S.independent=true;closeModal();save();render()}
+
+/* ---------- Random events ---------- */
+const EVENTS=[
+ {min:6,max:17,t:"School talent show",d:"The school is holding a talent show. Perform?",c:[["Perform your song","stage +6, fans up",()=>{S.skills.stage=clamp(S.skills.stage+6);gainFans(ri(20,200));return "You stole the show."}],["Skip it","No risk, no buzz",()=>{return "You watched from the back."}]]},
+ {min:10,max:25,t:"Viral snippet",d:"A stranger filmed your freestyle. It's spreading. Lean in?",c:[["Post more clips","Fans + fame, happiness -2",()=>{gainFans(ri(500,5000));S.fame=clamp(S.fame+2);S.stats.happiness=clamp(S.stats.happiness-2);return "The algorithm loves you this week."}],["Stay mysterious","Small buzz",()=>{gainFans(ri(50,400));return "Cult following grows quietly."}]]},
+ {min:16,max:60,t:"Brand deal",d:"A drinks brand offers money for posts. It doesn't fit your image.",c:[["Take the bag","Cash up, some fans side-eye",()=>{const m=ri(2000,30000)+S.fame*400;S.cash+=m;S.fame=clamp(S.fame-.5);return "Banked "+fmt$(m)+"."}],["Protect the brand","Fans respect it",()=>{gainFans(S.fame*30+200);S.stats.happiness=clamp(S.stats.happiness+3);return "Integrity noted. Fans ride harder."}]]},
+ {min:16,max:70,t:"Rival diss",d:()=>pick(S.rivals).name+" dissed you in a track. Respond?",c:[["Drop a response","Writing/stage up, risky",()=>{S.skills.writing=clamp(S.skills.writing+4);if(Math.random()<.6){gainFans(ri(1000,20000));S.fame=clamp(S.fame+3);return "Your response ended the debate."}S.fame=clamp(S.fame-2);return "The internet sided with them. Ouch."}],["Ignore & release music","Classy, small buzz",()=>{gainFans(ri(200,2000));return "Silence, then a banger. Classy."}]]},
+ {min:18,max:75,t:"Health warning",d:"Your body is sending signals. Rest properly?",c:[["Rest & recover","Health +, miss some buzz",()=>{S.stats.health=clamp(S.stats.health+10);S.fame=clamp(S.fame-1);return "You recovered. Longevity > hype."}],["Push through","Fame +, health --",()=>{S.stats.health=clamp(S.stats.health-12);S.fame=clamp(S.fame+2);gainFans(S.fame*40);return "You pushed. It cost you."}]]},
+ {min:18,max:80,t:"Sync placement",d:"A film wants your song in a trailer.",c:[["License it","Big cheque",()=>{const m=ri(5000,80000)+S.fame*900;S.cash+=m;gainFans(ri(1000,30000));return "Sync cheque: "+fmt$(m)+"."}],["Hold out for more","Gamble",()=>{if(Math.random()<.4){const m=ri(20000,180000);S.cash+=m;return "They doubled it: "+fmt$(m)+"!"}return "They walked. Lesson learned."}]]},
+ {min:20,max:85,t:"Fan moment",d:"A fan tells you your song saved their life.",c:[["Spend time with fans","Happiness + bonds",()=>{S.stats.happiness=clamp(S.stats.happiness+9);gainFans(ri(200,3000));return "This is why you do it."}],["Keep it moving","Focus",()=>{S.skills.writing=clamp(S.skills.writing+2);return "You wrote about it that night."}]]},
+ {min:14,max:40,t:"Scam producer",d:"A 'producer' wants payment upfront for a guaranteed hit.",c:[["Pay them","Probably a scam",()=>{const m=Math.min(S.cash,ri(300,2500));S.cash-=m;if(Math.random()<.15){S.skills.production=clamp(S.skills.production+5);return "Shockingly, the beat was fire."}return "Ghosted. Lost "+fmt$(m)+"."}],["Block & report","Smart",()=>{S.stats.smarts=clamp(S.stats.smarts+2);return "Not today, scammer."}]]},
+];
+function maybeEvent(){
+  const pool=EVENTS.filter(e=>S.age>=e.min&&S.age<=e.max);
+  if(!pool.length||Math.random()>.55)return;
+  const e=pick(pool);
+  const desc=typeof e.d==="function"?e.d():e.d;
+  window._event=e;
+  showModal("<h2>🎲 "+esc(e.t)+"</h2><p>"+esc(desc)+"</p>"+e.c.map((c,i)=>"<button class='choice' onclick='chooseEvent("+i+")'><b>"+esc(c[0])+"</b><small>"+esc(c[1])+"</small></button>").join(""),true);
+}
+function chooseEvent(i){const e=window._event;if(!e)return;const result=e.c[i][2]();log(e.t+": "+result);closeModal();beep(840);save();render()}
+
+/* ---------- Age up ---------- */
+function ageUp(){
+  if(!S||!S.alive)return;
+  S.age++;S.year++;S.energy=maxEnergy();
+  const st=S.stats;
+  // life stages
+  if(S.age===5){S.education="Primary school";log("Started primary school.")}
+  if(S.age===12){S.education="Secondary school";log("Started secondary school.")}
+  if(S.age===18&&!S.university){S.education="Secondary graduate";log("Finished secondary school. Adult life begins.")}
+  // income & bills
+  let income=0;
+  if(S.salary)income+=S.salary;
+  const catalogue=[...S.songs,...S.albums];
+  const royalties=Math.round(catalogue.reduce((a,r)=>a+r.streams*.0006,0)*(S.label?(100-S.label.royalty)/100:.85));
+  income+=royalties;
+  const invReturn=S.investments?Math.round(S.investments*rnd(-.12,.18)):0;
+  S.investments=Math.max(0,S.investments+invReturn);
+  let bills=S.age<18?0:Math.round((S.difficulty==="hard"?12000:S.difficulty==="chill"?5000:8000)+S.kids*3500+(S.married?3000:0)+S.assets.length*1200);
+  S.cash+=income-bills;
+  if(S.cash<0){S.debt+=Math.abs(S.cash);S.cash=0;st.happiness=clamp(st.happiness-6);log("Bills outran income. Debt: "+fmt$(S.debt)+".")}
+  else if(S.debt>0){const paydown=Math.min(S.debt,Math.round(S.cash*.3));S.cash-=paydown;S.debt-=paydown}
+  if(income||bills)log("Year "+S.year+": income "+fmt$(income)+" (royalties "+fmt$(royalties)+"), bills "+fmt$(bills)+(invReturn?", investments "+(invReturn>0?"+":"")+fmt$(invReturn):"")+".");
+  // fame/fan decay & trend
+  S.trend=pick(GENRES);
+  if(S.age>16){S.fame=clamp(Math.max(S.fame-(S.lastReleaseAge<S.age-1?rnd(1,3.5):rnd(.2,1)),clamp(Math.log10(S.fans+1)*13-24,0,92)));S.fans=Math.round(S.fans*rnd(.94,.995));S.followers=Math.round(S.followers*rnd(.95,1.0))}
+  S.rivals.forEach(r=>{r.fame=clamp(r.fame+rnd(-4,6))});
+  // label countdown
+  if(S.label){S.labelYearsLeft--;if(S.labelYearsLeft<=0){log("Contract with "+S.label.name+" ended. You're a free agent.");S.label=null;S.independent=true}}
+  // ageing & health
+  if(S.age>45)st.health=clamp(st.health-rnd(1,4)*(S.difficulty==="chill"?.6:1));
+  if(S.age>65)st.health=clamp(st.health-rnd(2,6));
+  if(st.health<25&&Math.random()<.4){st.happiness=clamp(st.happiness-5);log("Health struggles this year. Take care of yourself.")}
+  // relationships drift
+  S.people.forEach(p=>{p.bond=clamp(p.bond+rnd(-4,2))});
+  const spouse=S.people.find(p=>p.role==="Spouse");
+  if(spouse&&spouse.bond<25&&Math.random()<.5){S.married=false;S.partner=null;S.people=S.people.filter(p=>p!==spouse);const cost=Math.round(netWorth()*.15);S.cash=Math.max(0,S.cash-cost);st.happiness=clamp(st.happiness-14);log("Divorce. Settlement cost "+fmt$(cost)+".")}
+  // awards season
+  const recent=catalogue.find(r=>r.age>=S.age-1&&r.chart&&r.chart<=10);
+  if(recent&&Math.random()<.55){S.awards++;S.fame=clamp(S.fame+3);log("🏆 Award won for '"+recent.title+"'! Total awards: "+S.awards+".")}
+  S.history.push({age:S.age,fans:S.fans,fame:Math.round(S.fame),worth:Math.round(netWorth())});
+  beep(520);
+  if(checkDeath()){save();render();return}
+  save();render();maybeEvent();
+}
+function legacyScore(){return Math.round(S.fame*12+S.awards*250+S.certifications*180+S.albums.length*60+S.songs.length*25+S.tours*90+Math.max(0,netWorth())/4000+S.fans/4000+(S.flags.karma||0)*40+S.kids*60)}
+function checkDeath(){
+  const st=S.stats;let risk=0;
+  if(S.age>55)risk+=(S.age-55)*.006;
+  if(st.health<20)risk+=.18;else if(st.health<35)risk+=.06;
+  if(S.age>=102)risk=1;
+  if(Math.random()<risk){S.alive=false;S.legacyScore=legacyScore();
+    log("🕊️ "+S.name+" ("+S.stage+") passed away at "+S.age+". Legacy score: "+S.legacyScore+".");
+    track("death",{age:S.age,score:S.legacyScore});
+    showModal("<h2>🕊️ The final encore</h2><p><b>"+esc(S.stage)+"</b> lived to "+S.age+".<br>"+S.songs.length+" singles · "+S.albums.length+" albums · "+S.awards+" awards · "+fmtN(S.fans)+" fans<br>Net worth "+fmt$(netWorth())+" · Legacy score <b>"+S.legacyScore+"</b></p>"+(S.kids?"<button class='primary big' onclick='nextGeneration()'>Continue as your child (Gen "+(S.generation+1)+")</button>":"")+"<button class='secondary big' onclick='closeModal();newGame()'>Start a new life</button>",true);
+    return true}
+  return false;
+}
+function nextGeneration(){
+  const inherit=Math.max(0,Math.round(netWorth()*.45)),fanCarry=Math.round(S.fans*.25),gen=S.generation+1,stage=S.stage;
+  const keep={name:"Child of "+stage,stage:stage+" II",town:S.town,genre:S.genre,trait:S.trait,difficulty:S.difficulty};
+  S=newLife(keep);S.generation=gen;S.cash=inherit;S.fans=fanCarry;S.followers=Math.round(fanCarry*.8);S.fame=clamp(fanCarry/20000,0,25);
+  S.skills.voice=clamp(S.skills.voice+12);S.skills.writing=clamp(S.skills.writing+12);
+  log("Generation "+gen+": inherited "+fmt$(inherit)+" and "+fmtN(fanCarry)+" fans from "+stage+". The name lives on.");
+  closeModal();save();render();
+}
+
+/* ---------- Rendering ---------- */
+function bar(label,val){const cls=val<30?"low":val>70?"good":"";return "<div class='stat'><label><span>"+label+"</span><b>"+Math.round(val)+"</b></label><div class='bar'><i class='"+cls+"' style='width:"+clamp(val)+"%'></i></div></div>"}
+function actionBtn(key){const a=ACTIONS[key];const locked=S.age<a.min;const req=a.need&&!a.need();const cost=a.cost?a.cost():0;
+ return "<button class='action' "+(locked||req?"disabled":"")+" onclick=\"doAction('"+key+"')\"><b>"+a.icon+" "+a.name+"</b><span>"+a.desc+"</span><em>"+(locked?"🔒 Age "+a.min+"+":req?"🔒 Requirement not met":cost?fmt$(cost)+" · 1 action":"1 action")+"</em></button>"}
+function actionsFor(t){return "<div class='actions'>"+Object.keys(ACTIONS).filter(k=>ACTIONS[k].tab===t).map(actionBtn).join("")+"</div>"}
+function render(){
+  if(!S)return;
+  $("#createScreen").classList.add("hidden");$("#gameScreen").classList.remove("hidden");$("#ageBar").classList.remove("hidden");
+  $("#profileName").textContent=S.stage;
+  $("#profileSub").textContent=S.name+" · Age "+S.age+" · "+S.town+" · "+S.genre+(S.generation>1?" · Gen "+S.generation:"");
+  $("#avatar").textContent=S.age<12?"🧒":S.age<18?"🎧":S.fame>=55?"👑":S.fame>=18?"🌟":"🎙️";
+  $("#profileChips").innerHTML="<span class='chip gold'>"+careerTier()+"</span><span class='chip'>"+esc(S.education)+"</span>"+(S.job?"<span class='chip'>"+esc(S.job)+"</span>":"")+(S.label?"<span class='chip green'>"+esc(S.label.name)+" ("+S.labelYearsLeft+"y)</span>":"<span class='chip'>Independent</span>")+(S.premium?"<span class='chip gold'>⭐ Premium</span>":"")+"<span class='chip'>Trend: "+S.trend+(S.trend===S.genre?" 🔥":"")+"</span>";
+  $("#netWorth").textContent=fmt$(netWorth());
+  $("#cashLine").textContent="Cash "+fmt$(S.cash)+(S.debt?" · Debt "+fmt$(S.debt):"");
+  $("#ageLabel").textContent="Age "+S.age+" · "+S.year;
+  $("#energyLabel").textContent="⚡ "+S.energy+" actions left";
+  $("#ageBtn").disabled=!S.alive;
+  $("#statsCard").innerHTML=bar("😊 Happiness",S.stats.happiness)+bar("❤️ Health",S.stats.health)+bar("🧠 Smarts",S.stats.smarts)+bar("✨ Looks",S.stats.looks)+bar("🌟 Fame",S.fame)+bar("🎤 Voice",S.skills.voice)+bar("✍️ Writing",S.skills.writing)+bar("🎛️ Production",S.skills.production)+bar("🎪 Stage",S.skills.stage)+bar("🎸 Instrument",S.skills.instrument);
+  $$(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  const c=$("#tabContent");
+  if(tab==="life"){
+    c.innerHTML="<section class='card'><div class='section-head'><h3>🧬 Life</h3><span class='chip'>"+(S.age<5?"Early childhood — age up":S.age<12?"Childhood":S.age<18?"Teen years":S.age<40?"Prime years":S.age<65?"Established":"Golden years")+"</span></div>"+actionsFor("life")+"</section>";
+  }else if(tab==="music"){
+    const disco=[...S.albums.map(r=>({...r})),...S.songs.map(r=>({...r}))].sort((a,b)=>b.year-a.year);
+    c.innerHTML="<section class='card'><h3>🎙️ Studio & releases</h3><div class='kv'>"+
+      "<div><small>Fans</small><strong>"+fmtN(S.fans)+"</strong></div><div><small>Followers</small><strong>"+fmtN(S.followers)+"</strong></div>"+
+      "<div><small>Monthly listeners</small><strong>"+fmtN(S.monthlyListeners)+"</strong></div><div><small>Studio level</small><strong>"+S.studioLevel+"</strong></div></div>"+
+      "<div class='actions' style='margin-top:12px'>"+
+      "<button class='action' onclick=\"release('single')\"><b>🎵 Release single</b><span>Quality from skills + studio + trend.</span><em>"+fmt$(600)+" · 1 action · age 12+</em></button>"+
+      "<button class='action' onclick=\"release('album')\"><b>💿 Release album</b><span>Bigger streams, bigger legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · 1 action · 1/year</em></button>"+
+      "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads, stunts.</span><em>"+fmt$(500+S.fame*120)+" · 1 action</em></button>"+
+      "<button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>"+(S.label?esc(S.label.name)+" · "+S.labelYearsLeft+"y left":"Independent · 85% royalties")+"</em></button>"+
+      (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait out the deal.</span><em>1 action-free</em></button>":"")+
+      "</div><h4>Train craft</h4>"+actionsFor("music")+"</section>"+
+      "<section class='card'><h3>💿 Discography</h3>"+(disco.length?"<ul class='list'>"+disco.map(r=>"<li><div><b>"+esc(r.title)+"</b> <span class='badge'>"+r.type+"</span><small>"+r.year+" · quality "+r.quality+" · "+fmtN(r.streams)+" streams · earned "+fmt$(r.earned)+"</small></div>"+(r.chart?"<span class='badge'>#"+r.chart+"</span>":"")+"</li>").join("")+"</ul>":"<p class='fine'>No releases yet. Train, then drop your first single at 12+.</p>")+"</section>";
+  }else if(tab==="career"){
+    c.innerHTML="<section class='card'><h3>💼 Career</h3><div class='kv'><div><small>Job</small><strong>"+esc(S.job||"None")+"</strong></div><div><small>Salary</small><strong>"+fmt$(S.salary)+"/yr</strong></div><div><small>Shows</small><strong>"+S.shows+"</strong></div><div><small>Tours</small><strong>"+S.tours+"</strong></div></div><div style='height:10px'></div>"+actionsFor("career")+"</section>"+
+    "<section class='card'><h3>🏆 Rivals & trend</h3><p class='fine' style='text-align:left'>Trending genre: <b>"+S.trend+"</b>"+(S.trend===S.genre?" — that's you 🔥":"")+"</p><ul class='list'>"+[...S.rivals].sort((a,b)=>b.fame-a.fame).map(r=>"<li><div><b>"+esc(r.name)+"</b><small>"+r.genre+"</small></div><span class='badge'>Fame "+Math.round(r.fame)+"</span></li>").join("")+"<li><div><b>"+esc(S.stage)+" (you)</b><small>"+S.genre+"</small></div><span class='badge'>Fame "+Math.round(S.fame)+"</span></li></ul></section>";
+  }else if(tab==="social"){
+    c.innerHTML="<section class='card'><h3>👥 People</h3><ul class='list'>"+S.people.map(p=>"<li><div><b>"+esc(p.name)+"</b><small>"+esc(p.role)+"</small></div>"+bar("",p.bond).replace("stat","stat' style='min-width:110px")+"</li>").join("")+"</ul>"+
+    "<p class='fine' style='text-align:left'>Partner: "+esc(S.partner||"—")+(S.married?" (married)":"")+" · Kids: "+S.kids+"</p>"+actionsFor("social")+"</section>";
+  }else if(tab==="assets"){
+    c.innerHTML="<section class='card'><h3>🏦 Money & assets</h3><div class='kv'><div><small>Cash</small><strong>"+fmt$(S.cash)+"</strong></div><div><small>Investments</small><strong>"+fmt$(S.investments)+"</strong></div><div><small>Debt</small><strong>"+fmt$(S.debt)+"</strong></div><div><small>Net worth</small><strong>"+fmt$(netWorth())+"</strong></div></div>"+
+    (S.assets.length?"<ul class='list'>"+S.assets.map(a=>"<li><b>"+esc(a.name)+"</b><span>"+fmt$(a.value)+"</span></li>").join("")+"</ul>":"<p class='fine'>No major assets yet.</p>")+actionsFor("assets")+"</section>";
+  }else if(tab==="legacy"){
+    const cfg=window.ALIEN_SEASON_CONFIG||{checkout:{}};
+    const shopItem=(key,title,desc,price)=>"<div class='shop-item'><b>"+title+"</b><p class='fine' style='text-align:left'>"+desc+"</p><div class='price'>"+price+"</div><button class='primary' style='width:100%;margin-top:8px' onclick=\"buyItem('"+key+"')\">"+(cfg.checkout[key]?"Buy":"Join waitlist")+"</button></div>";
+    c.innerHTML="<section class='card'><h3>👑 Legacy</h3><div class='kv'><div><small>Legacy score</small><strong>"+legacyScore()+"</strong></div><div><small>Awards</small><strong>"+S.awards+"</strong></div><div><small>Certifications</small><strong>"+S.certifications+"</strong></div><div><small>Catalogue</small><strong>"+(S.songs.length+S.albums.length)+"</strong></div></div>"+
+    (S.history.length>2?"<canvas class='chart' id='histChart' width='800' height='300'></canvas><p class='fine'>Fans over your life</p>":"")+
+    "<div class='actions'><button class='action' onclick='boost()'><b>⚡ +2 actions boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
+    "<button class='action' onclick='exportSave()'><b>💾 Export save</b><span>Download your life as a file.</span><em>Offline backup</em></button>"+
+    "<button class='action' onclick='importSave()'><b>📂 Import save</b><span>Restore from an exported file.</span><em>Offline</em></button>"+
+    "<button class='action' onclick='newGame()'><b>🔄 New life</b><span>Start over (current life erased).</span><em>Careful</em></button></div></section>"+
+    "<section class='card'><h3>⭐ Premium & support</h3><div class='shop-grid'>"+
+    shopItem("premiumPass","Premium Pass","6 actions/year, exclusive traits, no ads. One-time.","$4.99")+
+    shopItem("removeAds","Remove Ads","Clean, uninterrupted life.","$2.99")+
+    shopItem("supporterPack","Supporter Pack","Cosmetics + name in credits. Fund development.","$9.99")+
+    "</div><p class='note'>Payments activate when checkout links are configured by the developer. The full game is playable free, offline, with no account.</p></section>";
+    drawHistory();
+  }
+  $("#journalList").innerHTML=S.journal.slice(0,30).map(j=>"<li><b>Age "+j.age+"</b> — "+esc(j.msg)+"</li>").join("")||"<li>Your story begins…</li>";
+}
+function drawHistory(){
+  const cv=$("#histChart");if(!cv)return;const x=cv.getContext("2d");const h=S.history;const max=Math.max(...h.map(p=>p.fans),1);
+  x.clearRect(0,0,800,300);x.strokeStyle="#f5c542";x.lineWidth=4;x.beginPath();
+  h.forEach((p,i)=>{const px=20+i*(760/Math.max(1,h.length-1)),py=280-(p.fans/max)*250;i?x.lineTo(px,py):x.moveTo(px,py)});
+  x.stroke();x.fillStyle="#a7a3b8";x.font="24px system-ui";x.fillText(fmtN(max)+" fans peak",24,36);
+}
+/* ---------- Modal / shop / save tools ---------- */
+function showModal(html,lock=false){$("#modalBody").innerHTML=html;$("#modal").classList.remove("hidden");$("#modalClose").style.display=lock?"none":"";window._modalLock=lock}
+function closeModal(){$("#modal").classList.add("hidden");window._modalLock=false}
+function buyItem(key){
+  const cfg=window.ALIEN_SEASON_CONFIG||{};const url=(cfg.checkout||{})[key];
+  track("shop_click",{key,configured:!!url});
+  if(url){window.open(url,"_blank","noopener");return}
+  showModal("<h2>⭐ Coming soon</h2><p>Checkout isn't live yet — no fake purchases here. The full game stays free and offline. Premium will add 6 actions/year, exclusive traits and no ads.</p><button class='primary big' onclick='closeModal()'>Keep playing free</button>");
+}
+function boost(){
+  if(S.boostUsedYear===S.year){toast("Boost already used this year");return}
+  const cfg=window.ALIEN_SEASON_CONFIG||{};
+  S.boostUsedYear=S.year;S.energy+=2;log("⚡ Boost: +2 actions this year.");toast("+2 actions ⚡");
+  if(!(cfg.ads&&cfg.ads.provider))track("boost_free",{});
+  save();render();
+}
+function exportSave(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="alien-season-"+S.stage.replace(/\W+/g,"-")+"-age"+S.age+".json";a.click();URL.revokeObjectURL(a.href);
+}
+function importSave(){
+  const inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(s.v!==1)throw 0;S=s;save();render();toast("Save imported ✓")}catch(e){toast("Invalid save file")}})};
+  inp.click();
+}
+function newGame(){
+  showModal("<h2>🔄 Start a new life?</h2><p>Your current life will be erased from this device. Export first if you want a backup.</p><button class='choice' onclick='confirmNew()'><b>Yes, new life</b></button><button class='choice' onclick='closeModal()'><b>Keep this life</b></button>");
+}
+function confirmNew(){localStorage.removeItem(SAVE_KEY);S=null;closeModal();$("#gameScreen").classList.add("hidden");$("#ageBar").classList.add("hidden");$("#createScreen").classList.remove("hidden");refreshContinue()}
+/* ---------- Wire up ---------- */
+function refreshContinue(){const s=loadSave();$("#continueBtn").classList.toggle("hidden",!s);if(s)$("#continueBtn").textContent="Continue: "+s.stage+" · Age "+s.age}
+$("#createForm").addEventListener("submit",e=>{e.preventDefault();
+  S=newLife({name:$("#nameInput").value.trim()||"Alex Rivers",stage:$("#stageInput").value.trim()||"ALIEN SEASON",town:$("#townInput").value,genre:$("#genreInput").value,trait:$("#traitInput").value,difficulty:$("#difficultyInput").value});
+  log("Born in "+S.town+". Nobody knows your name yet. That changes.");
+  track("new_life",{genre:S.genre});save();render();beep(660);
+});
+$("#continueBtn").addEventListener("click",()=>{S=loadSave();if(S){render();toast("Welcome back, "+S.stage)}});
+$("#ageBtn").addEventListener("click",ageUp);
+$$(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render()}));
+$("#clearJournal").addEventListener("click",()=>{S.journal=[];save();render()});
+$("#modalClose").addEventListener("click",()=>{if(!window._modalLock)closeModal()});
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&!window._modalLock)closeModal()});
+$("#soundBtn").addEventListener("click",()=>{soundOn=!soundOn;prefs.sound=soundOn;localStorage.setItem(PREF_KEY,JSON.stringify(prefs));$("#soundBtn").textContent=soundOn?"♪":"∅";toast(soundOn?"Sound on":"Sound off")});
+$("#menuBtn").addEventListener("click",()=>showModal("<h2>◉ Alien Season</h2><p><b>How to play:</b> Use your ⚡ actions each year, then AGE UP. Train craft young, release from 12, chase the trending genre, read label deals, tour when famous, protect health & relationships. Die with a legacy — or pass the name to your child.</p><p>Progress saves automatically on this device and works fully offline. Export saves in Legacy.</p><button class='choice' onclick='closeModal()'><b>Resume</b></button>"+(S?"<button class='choice' onclick='closeModal();newGame()'><b>New life</b></button>":"")));
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").classList.remove("hidden")});
+$("#installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("#installBtn").classList.add("hidden")});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("#soundBtn").textContent=soundOn?"♪":"∅";
+refreshContinue();
+// expose for inline handlers
+Object.assign(window,{doAction,release,promo,labelOffers,signLabel,leaveLabel,confirmLeave,chooseEvent,closeModal,buyItem,boost,exportSave,importSave,newGame,confirmNew,nextGeneration});
