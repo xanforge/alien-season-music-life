@@ -18,6 +18,27 @@ name to the next generation.
 
 ## Features
 
+### v2.0 — Full Blown expansion
+- **Empire tab**: manager/PR/security/entourage team, businesses (fashion,
+  perfume, restaurant, sports team, podcast network, film studio…),
+  employees, your own label signing artists, crypto, NFT drops, jewelry,
+  mansion/penthouse, tour city stamps
+- **Eras & seasons**, fanbase tiers, fan comments, chart history, family
+  tree with partner careers + kids' talents
+- **Beefs**: diss tracks, lyric battles, fan wars; **scandals** with court,
+  fines, prison and rehab; retirement + comeback arcs
+- **Beyond music**: podcast/streaming, TV, voice acting, movies, biopic,
+  politics & elections, faith/community, charity galas, mansion parties,
+  alien encounters, time capsules
+- **Craft**: mixtapes, deluxe/remix, ghostwriting, production credits,
+  sample clearing, setlist builder, studio rhythm mini-game, award
+  ceremony, label bidding wars, world tour map, risky stream farms
+- **Customisation**: avatar creator, 6 themes, Pidgin/English toggle,
+  larger-text mode, custom scenarios, daily challenge seed, mod pack
+  import/export, share-your-legacy, local leaderboard
+- 32 achievements, 16 quests, 60+ actions — still fully offline
+
+
 - Whole-life sim: childhood, school, university, jobs, love, marriage, kids,
   health, ageing, death, next-generation inheritance
 - Stats (happiness/health/smarts/looks) + music skills (voice, instrument,
@@ -30,7 +51,7 @@ name to the next generation.
   life events with choices, awards season
 - Money: salary, royalties, investments, assets, bills, debt, brand deals,
   sync placements, festival headlines, fan-club memberships
-- **Quests & achievements**: 10 chapter goals with rewards, 18 trophies
+- **Quests & achievements**: 16 chapter goals with rewards, 32 trophies
 - **Release strategy**: custom titles, promo budgets, rival/contact collabs,
   genre pivots, relocation, therapy, per-person hangouts/gifts
 - Year recap card, certification badges, biggest-record callout, dual

@@ -8,6 +8,7 @@ const sandbox={console,Math,JSON,Date,setTimeout,clearTimeout,Blob:class{},URL:{
 sandbox.window=sandbox;sandbox.addEventListener=()=>{};sandbox.window.ALIEN_SEASON_CONFIG={checkout:{},ads:{}};
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -25,6 +26,19 @@ for(let y=0;y<95;y++){
 console.log(run(`JSON.stringify({age:S.age,alive:S.alive,fame:Math.round(S.fame),fans:S.fans,cash:Math.round(S.cash),worth:Math.round(netWorth()),singles:S.songs.length,albums:S.albums.length,awards:S.awards,certs:S.certifications,legacy:legacyScore(),journal:S.journal.length,achievements:Object.keys(S.achievements).length,quests:Object.keys(S.questsDone).length,recap:!!S.lastRecap})`));
 if(run("Object.keys(S.achievements).length")<3)throw new Error("achievements not unlocking");
 if(run("Object.keys(S.questsDone).length")<2)throw new Error("quests not completing");
+// v2.0 expansion exercise: empire, eras, mini-game state, scenarios, daily seed
+run(`S.alive=true;S.age=40;S.cash+=2000000;S.fame=70;S.fans=Math.max(S.fans,200000);S.energy=99;
+ ["hireManager","hirePR","podcast","tvShow","voiceAct","movieRole","ghostwrite","prodCredit","mixtape","deluxe","fanCult","religion","charityGala","jewelry","mansion","nftDrop"].forEach(a=>{S.energy=99;doAction(a)});
+ launchBiz(0);launchBiz(1);S.energy=99;doAction("employees");S.energy=99;doAction("labelEmpire");S.energy=99;doAction("labelEmpire");
+ doEra("Peak");cryptoTrade(10000);ageUp();if(window._event)chooseEvent(0);`);
+const xcheck=run(`JSON.stringify({era:X().era,biz:X().businesses.length,team:Object.values(X().team).filter(Boolean).length,artists:X().labelArtists,mixtapes:X().mixtapes,ghost:X().ghost,movies:X().movies,chartHist:X().chartHistory.length,tier:fanTier()})`);
+console.log("expansion:",xcheck);
+if(run("X().businesses.length")<2)throw new Error("businesses not launching");
+if(run("X().era")!=="Peak")throw new Error("era shift failed");
+if(run("ACHIEVEMENTS.length")<30)throw new Error("expansion achievements missing");
+if(run("QUESTS.length")<16)throw new Error("expansion quests missing");
+if(run("Object.keys(ACTIONS).length")<60)throw new Error("expansion actions missing");
+console.log("daily:",run("JSON.stringify(dailyChallengeInfo())"));
 console.log("save bytes:",(store["alien-season-save-v1"]||"").length);
 if(run("S.songs.length+S.albums.length")<5)throw new Error("too few releases");
 console.log("SIM_TEST_OK");

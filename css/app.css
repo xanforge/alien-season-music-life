@@ -228,3 +228,25 @@ canvas.chart{width:100%;height:150px;display:block;margin-top:8px}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
 }
+
+/* ---------- v2.0 expansion ---------- */
+body[data-theme="violet"]{--gold:#c4b5fd;--gold2:#8b5cf6;--pink:#f0abfc}
+body[data-theme="emerald"]{--gold:#6ee7b7;--gold2:#059669;--pink:#a7f3d0;--violet:#10b981}
+body[data-theme="crimson"]{--gold:#fda4af;--gold2:#e11d48;--pink:#fb7185;--violet:#be123c}
+body[data-theme="mono"]{--gold:#e5e5e5;--gold2:#a3a3a3;--pink:#d4d4d4;--violet:#737373}
+body[data-theme="light"]{--bg:#f4f1ea;--panel:#ffffff;--panel2:#fbf9f4;--panel3:#f1ead9;--text:#1c1917;--muted:#57534e;--faint:#78716c;--line:#d6cdb8;--line-soft:rgba(0,0,0,.1)}
+body[data-theme="light"] .action,body[data-theme="light"] .kv div,body[data-theme="light"] .ach,body[data-theme="light"] .shop-item,body[data-theme="light"] .choice{background:#fff}
+body.big-text{font-size:18px}body.big-text .action span,body.big-text .fine{font-size:15.5px}
+.comment{background:#0f0f1c;border:1px solid var(--line-soft);border-radius:14px;padding:11px 13px;margin:8px 0;line-height:1.5}
+.comment small{display:block;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+body[data-theme="light"] .comment{background:#fff}
+.check-row{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line-soft);border-radius:13px;margin:8px 0;background:#0f0f1c;cursor:pointer}
+body[data-theme="light"] .check-row{background:#fff}
+.check-row input{width:20px;height:20px;accent-color:var(--gold)}
+.check-row small{color:var(--muted)}
+.city-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:10px 0}
+.stamp{border:1px dashed var(--line);border-radius:11px;padding:9px 11px;color:var(--faint);font-size:13px;font-weight:700}
+.stamp.got{border-style:solid;border-color:rgba(245,197,66,.55);color:var(--gold);background:rgba(245,197,66,.07)}
+.rhythm-track{position:relative;height:34px;background:#0b0b16;border:1px solid var(--line);border-radius:99px;margin:16px 0;overflow:hidden}
+.rhythm-zone{position:absolute;left:42%;width:16%;top:0;bottom:0;background:rgba(245,197,66,.4);border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
+.rhythm-marker{position:absolute;top:3px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--grad);box-shadow:0 0 14px rgba(245,197,66,.8)}

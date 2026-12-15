@@ -18,6 +18,20 @@
   callout, dual fans + net-worth history chart
 - Space bar = age up; monthly-listener decay; university smarts gate fix
 
+## Shipped in v2.0.0 (Full Blown expansion)
+- Empire tab: team (manager/PR/security/entourage), 8 business types,
+  employees, label empire, crypto, NFTs, jewelry, mansion, tour stamps
+- Eras/seasons, fanbase tiers, fan comments, chart history, family tree
+- Diss tracks/beef arcs, lyric battles, studio rhythm game, setlist builder,
+  award ceremony, label bidding, world tour map, stream-farm risk
+- Podcast/TV/voice/movies/biopic, politics/elections, faith, charity galas,
+  mansion parties, scandals/court/prison/rehab, retirement/comeback,
+  alien encounters, time capsules, mixtapes/deluxe/ghostwriting/production
+  credits/sample clearing
+- Avatar creator, 6 themes, Pidgin toggle, larger text, custom scenarios,
+  daily challenge seed, mod packs, share legacy, local leaderboard
+- 32 achievements / 16 quests / 60+ actions; APK+AAB v2.0.0 (code 3)
+
 ## Next feasible (no backend needed)
 - Save-slot cloud export via share sheet / QR code transfer between phones
 - Era system: debut / peak / comeback eras with different event pools
