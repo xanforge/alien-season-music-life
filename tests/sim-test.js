@@ -11,6 +11,7 @@ vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/systems.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/mls.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/mls-ui.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/realism.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/v6.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
