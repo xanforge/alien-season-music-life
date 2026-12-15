@@ -86,7 +86,7 @@ QUESTS.push(
 /* ---------- Expansion actions ---------- */
 function hireRole(role,label,salary,minFame){const x=X();
  if(x.team[role]){x.team[role]=0;log("You let your "+label+" go. Yearly salary saved.");return}
- if(S.fame<minFame){toast(label+" works with fame "+minFame+"+ artists");S.energy++;return}
+ if(S.fame<minFame){toast(label+" works with fame "+minFame+"+ artists");refundEnergy();return}
  x.team[role]=1;log("Hired a "+label+" ("+fmt$(salary)+"/yr). "+(role==="manager"?"Deals get sweeter.":role==="pr"?"Scandals get softer.":role==="security"?"Safer tours & parties.":"Energy & loyalty up."))}
 Object.assign(ACTIONS,{
  mixtape:{tab:"music",icon:"📼",name:"Drop a mixtape",desc:"Free project: street buzz, smaller streams.",min:12,cost:()=>300,fn(){const x=X();x.mixtapes++;
@@ -172,7 +172,7 @@ Object.assign(ACTIONS,{
  timeCapsule:{tab:"life",icon:"⏳",name:"Time capsule",desc:"Bury a letter to future you. Opens in 10 years.",min:10,fn(){const x=X();
    if(x.timeCapsule&&S.age>=x.timeCapsule){S.stats.happiness=clamp(S.stats.happiness+12);S.skills.writing=clamp(S.skills.writing+4);
      log("⏳ Opened your time capsule from age "+(x.timeCapsule-10)+". Past you believed in present you.");x.timeCapsule=0}
-   else if(x.timeCapsule){toast("Capsule opens at age "+x.timeCapsule);S.energy++}
+   else if(x.timeCapsule){toast("Capsule opens at age "+x.timeCapsule);refundEnergy()}
    else{x.timeCapsule=S.age+10;log("⏳ Time capsule buried. Future you has a message waiting at "+x.timeCapsule+".")}}},
  hireManager:{tab:"empire",icon:"🧑‍💼",name:"Manager",desc:"Toggle: $18K/yr. Better deals, tour gross up.",min:16,fn(){hireRole("manager","manager",18000,10)}},
  hirePR:{tab:"empire",icon:"📰",name:"PR team",desc:"Toggle: $12K/yr. Scandal shield.",min:16,fn(){hireRole("pr","PR team",12000,10)}},
@@ -182,8 +182,8 @@ Object.assign(ACTIONS,{
  employees:{tab:"empire",icon:"🧑‍🏭",name:"Hire employees",desc:"Staff boost business income. Wages yearly.",min:18,need:()=>X().businesses.length>=1,cost:()=>3000,fn(){X().employees+=5;
    log("🧑‍🏭 Hired 5 employees ("+X().employees+" total). Empire needs people.")}},
  labelEmpire:{tab:"empire",icon:"👑",name:"Found your label",desc:"Sign artists, earn from their hits. Fame 35+.",min:20,need:()=>S.fame>=35,fn(){const x=X();
-   if(!x.labelEmpire){if(!pay(75000)){S.energy++;return}x.labelEmpire=1;log("👑 You founded your own label. From signed to signer.")}
-   else{if(!pay(20000)){S.energy++;return}x.labelArtists++;log("👑 Signed artist #"+x.labelArtists+" to your label. Their streams pay you now.")}}},
+   if(!x.labelEmpire){if(!pay(75000)){refundEnergy();return}x.labelEmpire=1;log("👑 You founded your own label. From signed to signer.")}
+   else{if(!pay(20000)){refundEnergy();return}x.labelArtists++;log("👑 Signed artist #"+x.labelArtists+" to your label. Their streams pay you now.")}}},
  jewelry:{tab:"assets",icon:"💎",name:"Jewelry & watches",desc:"Ice that holds value. Flex asset.",min:16,need:()=>S.cash>=5000,fn(){const price=Math.min(S.cash,ri(5000,150000));
    S.cash-=price;S.assets.push({name:"Jewelry",value:Math.round(price*.85)});gainFans(S.fame*8);log("💎 Jewelry secured: "+fmt$(price)+". Wrist heavy, future heavier.")}},
  mansion:{tab:"assets",icon:"🏰",name:"Mansion / penthouse",desc:"The big house. Parties, status, bills.",min:18,need:()=>S.cash>=250000,fn(){const price=Math.min(S.cash,ri(250000,2500000));
@@ -203,8 +203,8 @@ Object.assign(ACTIONS,{
 /* ---------- Menus & mini-games ---------- */
 function dissMenu(){const r=pick(S.rivals);window._diss=r.name;
  showModal("<h2>🥊 Diss "+esc(r.name)+"? (Fame "+Math.round(r.fame)+")</h2><p>Your writing "+Math.round(S.skills.writing)+" vs their fame. Beef heat: "+X().beef.heat+"/10. Win = fans + respect. Lose = memes.</p>"+
- "<button class='choice' onclick='confirmDiss()'><b>Drop it 🔥</b><small>1 action already spent</small></button>"+
- "<button class='choice' onclick='cancelMenu()'><b>Keep it classy</b><small>Refund action</small></button>")}
+ "<button class='choice' onclick='confirmDiss()'><b>Drop it 🔥</b><small>Energy already spent</small></button>"+
+ "<button class='choice' onclick='cancelMenu()'><b>Keep it classy</b><small>Refund energy</small></button>")}
 function confirmDiss(){const x=X();x.diss++;x.beef.rival=window._diss;x.beef.heat=clamp(x.beef.heat+3,0,10);x.beef.round++;
  const win=Math.random()<.35+S.skills.writing/220+S.fame/300;
  if(win){x.beef.wins++;const n=ri(3000,60000)+S.fame*300;gainFans(n);S.fame=clamp(S.fame+rnd(2,5));
@@ -246,7 +246,7 @@ function setlistMenu(){const all=[...S.songs,...S.albums].sort((a,b)=>b.streams-
  window._setlist=all;
  showModal("<h2>📋 Setlist builder</h2><p>Pick up to 5 live weapons. Quality + chart hits = crowd energy = tour/gig boost.</p>"+
  all.map((r,i)=>"<label class='check-row'><input type='checkbox' class='setlist-check' value='"+i+"' "+(i<3?"checked":"")+"> <b>"+esc(r.title)+"</b> <small>quality "+r.quality+(r.chart?" · #"+r.chart:"")+" · "+fmtN(r.streams)+" streams</small></label>").join("")+
- "<button class='primary big' onclick='confirmSetlist()'>Lock setlist 🎪</button><button class='secondary big' onclick='cancelMenu()'>Cancel (refund)</button>")}
+ "<button class='primary big' onclick='confirmSetlist()'>Lock setlist 🎪</button><button class='secondary big' onclick='cancelMenu()'>Cancel (refund energy)</button>")}
 function confirmSetlist(){const picks=$$(".setlist-check").filter(c=>c.checked).slice(0,5).map(c=>window._setlist[+c.value]);
  if(!picks.length){toast("Pick at least one song");return}
  const energy=Math.round(picks.reduce((a,r)=>a+r.quality+(r.chart&&r.chart<=10?18:0),0)/picks.length);
@@ -256,7 +256,7 @@ function confirmSetlist(){const picks=$$(".setlist-check").filter(c=>c.checked).
 function eraMenu(){showModal("<h2>🎭 Shift era</h2><p>Current: <b>"+X().era+"</b>. Eras change release reach & story flavour.</p>"+
  ERAS.filter(e=>e!==X().era).map(e=>"<button class='choice' onclick=\"doEra('"+e+"')\"><b>"+e+" era</b><small>"+
   ({Debut:"Fresh hunger",Peak:"×1.25 reach, maximum pressure",Experimental:"Random reach ×0.7–1.5, critics love it",Comeback:"×1.15 reach, redemption arc",Classic:"×1.1 reach, catalogue respect",Underground:"×0.9 reach, cult loyalty"})[e]+"</small></button>").join("")+
- "<button class='choice' onclick='cancelMenu()'><b>Stay in "+X().era+"</b><small>Refund action</small></button>")}
+ "<button class='choice' onclick='cancelMenu()'><b>Stay in "+X().era+"</b><small>Refund energy</small></button>")}
 function doEra(e){X().era=e;gainFans(ri(500,15000)+S.fame*80);log("🎭 New era: "+e+". Aesthetics, sound, story — all shifted.");
  closeModal();confetti();jingle([587,880,1175]);checkProgress();save();render()}
 function awardCeremony(){const x=X();x.awardsCeremonies++;
@@ -289,7 +289,7 @@ function acceptBid(i){const l=window._bids[i];S.flags.everSigned=true;S.label={n
 function worldTourMenu(){window._cities=CITIES;
  showModal("<h2>🌍 World tour map</h2><p>Pick up to 6 cities. Cost scales with distance & fame; stamps are forever. Setlist boost ×"+X().tourBoost.toFixed(2)+".</p>"+
  "<div class='city-grid'>"+CITIES.map((c,i)=>"<label class='check-row'><input type='checkbox' class='city-check' value='"+i+"'> "+c+(X().tourStamps.includes(c)?" ✓":"")+"</label>").join("")+"</div>"+
- "<button class='primary big' onclick='confirmWorldTour()'>Announce tour ✈️</button><button class='secondary big' onclick='cancelMenu()'>Cancel (refund)</button>")}
+ "<button class='primary big' onclick='confirmWorldTour()'>Announce tour ✈️</button><button class='secondary big' onclick='cancelMenu()'>Cancel (refund energy)</button>")}
 function confirmWorldTour(){const picks=$$(".city-check").filter(c=>c.checked).slice(0,6).map(c=>CITIES[+c.value]);
  if(!picks.length){toast("Pick at least one city");return}
  const cost=picks.length*(4000+S.fame*220);if(!pay(cost)){toast("Tour costs "+fmt$(cost));return}
@@ -301,7 +301,7 @@ function confirmWorldTour(){const picks=$$(".city-check").filter(c=>c.checked).s
  closeModal();confetti();jingle([659,880,1175]);checkProgress();save();render()}
 function businessMenu(){showModal("<h2>🏢 Launch a business</h2><p>Businesses earn (or lose) yearly. Employees boost returns. Empire tab tracks it all.</p>"+
  BIZ_TYPES.map((b,i)=>"<button class='choice' onclick='launchBiz("+i+")'><b>"+b[0]+" "+b[1]+"</b><small>"+fmt$(b[2])+" startup</small></button>").join("")+
- "<button class='choice' onclick='cancelMenu()'><b>Not yet</b><small>Refund action</small></button>")}
+ "<button class='choice' onclick='cancelMenu()'><b>Not yet</b><small>Refund energy</small></button>")}
 function launchBiz(i){const b=BIZ_TYPES[i];if(!pay(b[2])){toast("Need "+fmt$(b[2]));return}
  X().businesses.push({name:b[1],icon:b[0],value:b[2],age:S.age});gainFans(S.fame*30);
  log("🏢 Launched: "+b[1]+" ("+fmt$(b[2])+"). Artist → owner.");closeModal();confetti();checkProgress();save();render()}
@@ -310,7 +310,7 @@ function cryptoMenu(){const x=X();
  "<button class='choice' onclick='cryptoTrade(1000)'><b>Buy $1,000</b></button>"+
  "<button class='choice' onclick='cryptoTrade(10000)'><b>Buy $10,000</b></button>"+
  "<button class='choice' onclick='cryptoSell()'><b>Sell all</b><small>"+fmt$(x.crypto*x.cryptoPrice)+"</small></button>"+
- "<button class='choice' onclick='cancelMenu()'><b>Close</b><small>Refund action</small></button>")}
+ "<button class='choice' onclick='cancelMenu()'><b>Close</b><small>Refund energy</small></button>")}
 function cryptoTrade(amt){if(!pay(amt)){toast("Not enough cash");return}const x=X();x.crypto+=amt/x.cryptoPrice;
  log("🪙 Bought "+fmt$(amt)+" of crypto at "+fmt$(x.cryptoPrice)+".");closeModal();checkProgress();save();render()}
 function cryptoSell(){const x=X();const v=Math.round(x.crypto*x.cryptoPrice);S.cash+=v;x.crypto=0;
@@ -350,7 +350,7 @@ function expansionTick(){const x=X();x.season=(x.season+1)%4;x.seasonEvents++;
   else if(x.season===3){S.stats.happiness=clamp(S.stats.happiness+3);log(s+" Holiday season: family, food, catalogue streams up.")}
   else log(s+" New season, new sound brewing.")}
  // scandal / court / prison / rehab consequences
- if(x.prison>0){x.prison--;S.energy=Math.min(S.energy,1);S.stats.happiness=clamp(S.stats.happiness-8);S.stats.health=clamp(S.stats.health-4);
+ if(x.prison>0){x.prison--;S.energy=Math.min(S.energy,25);S.stats.happiness=clamp(S.stats.happiness-8);S.stats.health=clamp(S.stats.health-4);
   log("⛓️ Serving time. "+x.prison+" year(s) left. Fans write letters; catalogue still streams.")}
  else if(x.scandalRisk>=6&&Math.random()<.45){x.scandals++;x.scandalRisk=0;
   const shield=x.team.pr?.45:0;const roll=Math.random();
@@ -475,7 +475,7 @@ render=function(){if(!S){_render();return}const x=X();_render();
  const av=$("#avatar");if(av){av.textContent=(S.avatar||"🎙️")+(prefs.avatarFit||"");av.style.borderColor=prefs.avatarFrame||"#f5c542";av.style.borderWidth="3px"}
  const c=$("#tabContent");if(!c)return;
  if(tab==="empire")c.innerHTML=empireHTML();
- else if(tab==="life")c.innerHTML+="<section class='card'><h3>🎭 Era & season</h3><p class='fine' style='text-align:left'><b>"+x.era+" era</b> · "+SEASONS[x.season]+" · Fanbase: <b>"+fanTier()+"</b> ("+nextFanTier()+")"+(x.scenario&&x.scenario!=="none"?" · Scenario: "+SCENARIOS[x.scenario].name:"")+(x.dailySeed?" · 📅 Daily "+x.dailySeed:"")+"</p><div class='actions'><button class='action' onclick=\"doAction('eraShift')\"><b>🎭 Shift era</b><span>Reinvent the story.</span><em>1 action · age 14+</em></button><button class='action' onclick='dailyMenu()'><b>📅 Daily challenge</b><span>Seeded life for today.</span><em>Free to view</em></button></div></section>"+commentsHTML();
+ else if(tab==="life")c.innerHTML+="<section class='card'><h3>🎭 Era & season</h3><p class='fine' style='text-align:left'><b>"+x.era+" era</b> · "+SEASONS[x.season]+" · Fanbase: <b>"+fanTier()+"</b> ("+nextFanTier()+")"+(x.scenario&&x.scenario!=="none"?" · Scenario: "+SCENARIOS[x.scenario].name:"")+(x.dailySeed?" · 📅 Daily "+x.dailySeed:"")+"</p><div class='actions'><button class='action' onclick=\"doAction('eraShift')\"><b>🎭 Shift era</b><span>Reinvent the story.</span><em>⚡14 · age 14+</em></button><button class='action' onclick='dailyMenu()'><b>📅 Daily challenge</b><span>Seeded life for today.</span><em>Free to view</em></button></div></section>"+commentsHTML();
  else if(tab==="music")c.innerHTML+=chartHistoryHTML()+commentsHTML();
  else if(tab==="social")c.innerHTML+=familyTreeHTML()+commentsHTML();
  else if(tab==="assets")c.innerHTML+="<section class='card'><h3>🏢 Empire snapshot</h3><p class='fine' style='text-align:left'>"+x.businesses.length+" businesses · "+x.employees+" employees · "+x.labelArtists+" label artists · team "+fmt$(teamCost())+"/yr. Full controls in the <b>Empire</b> tab.</p></section>";

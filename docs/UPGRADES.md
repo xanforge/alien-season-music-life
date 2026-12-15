@@ -1,4 +1,15 @@
-# Alien Season — upgrade ideas & roadmap
+# Upgrades
+
+## v4.1.0 — 100⚡ variable-cost energy
+- Replaced the 4-actions / flat-25⚡ model with a 100⚡ weekly pool
+  (125⚡ premium), refilled to full every week.
+- All 81 actions individually priced 5–38⚡ (20 distinct prices);
+  single 18⚡, album 35⚡, promo 12⚡, hangout 6⚡.
+- Buttons show ⚡ price, grey out with "need N more" when unaffordable;
+  menu cancels and failed payments refund the exact price; boost is +50⚡.
+- Energy bar replaces pips (turns orange under 20⚡); HUD shows ⚡ n/100.
+- Old saves (0–4 actions / 25⚡ steps) migrate to the 100 pool.
+
 
 ## Shipped in v4.0.0 (weekly-loop premium UI + fictional roster)
 - MLS-inspired original UI: 3-step creation (Identity/Origin/Destiny),

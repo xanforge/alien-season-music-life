@@ -24,7 +24,7 @@ soundOn=prefs.sound!==false;
 function newLife(o){
   const hard=o.difficulty==="hard", chill=o.difficulty==="chill";
   return {v:1,name:o.name,stage:o.stage,town:o.town,genre:o.genre,trait:o.trait,difficulty:o.difficulty,
-   age:0,year:2026,energy:4,alive:true,generation:1,
+   age:0,year:2026,energy:100,alive:true,generation:1,
    stats:{happiness:ri(55,85),health:ri(60,92),smarts:ri(35,85),looks:ri(35,90)},
    skills:{voice:ri(2,14),instrument:ri(2,12),writing:ri(2,14),production:ri(0,10),stage:ri(2,12)},
    cash:hard?50:chill?900:300,investments:0,assets:[],debt:0,
@@ -43,7 +43,7 @@ function activeSlot(){const n=parseInt(prefs.slot||"1",10);return n>=1&&n<=3?n:1
 function slotKey(n){return SLOT_KEYS[(n||activeSlot())-1]}
 function save(){if(!S)return;try{localStorage.setItem(slotKey(),JSON.stringify(S))}catch(e){toast("Save failed: storage full")}}
 function ensureFields(s){if(!s)return s;s.avatar=s.avatar||"🎙️";s.achievements=s.achievements||{};s.questsDone=s.questsDone||{};
- s.fanClub=!!s.fanClub;s.lastRecap=s.lastRecap||null;s.relocations=s.relocations||0;s.flags=s.flags||{};s.history=s.history||[];return s}
+ if(typeof s.energy!=="number")s.energy=100;else if(s.energy<=6)s.energy=Math.round(s.energy/4*100);s.energy=clamp(s.energy,0,s.premium?125:100);s.fanClub=!!s.fanClub;s.lastRecap=s.lastRecap||null;s.relocations=s.relocations||0;s.flags=s.flags||{};s.history=s.history||[];return s}
 function loadSave(slot){try{const s=JSON.parse(localStorage.getItem(slotKey(slot)));return s&&s.v===1?ensureFields(s):null}catch(e){return null}}
 function log(msg){S.journal.unshift({age:S.age,msg});S.journal=S.journal.slice(0,120)}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),2600)}
@@ -61,8 +61,13 @@ function track(event,data={}){const url=(window.ALIEN_SEASON_CONFIG||{}).analyti
 function traitMult(kind){const t=S.trait;if(kind==="voice"&&t==="voice")return 1.6;if(kind==="writing"&&t==="pen")return 1.6;if(kind==="production"&&t==="producer")return 1.6;if(kind==="money"&&t==="hustle")return 1.35;if(kind==="fans"&&t==="charisma")return 1.4;return 1}
 function netWorth(){return S.cash+S.investments-S.debt+S.assets.reduce((a,x)=>a+x.value,0)}
 function careerTier(){const f=S.fame;return f>=90?"Global Icon":f>=75?"Superstar":f>=55?"Star":f>=35?"Rising Artist":f>=18?"Buzzing":f>=5?"Underground":"Unknown"}
-function maxEnergy(){return S.premium?6:4}
-function spend(n=1){if(S.energy<n){toast("No actions left — age up, or use a boost in Legacy.");return false}S.energy-=n;return true}
+function maxEnergy(){return S&&S.premium?125:100}
+let _lastEnergySpend=0;
+function energyCost(key){const a=ACTIONS[key];if(!a)return 15;if(a.energy)return a.energy;
+ const c=(typeof ENERGY_COSTS!=="undefined"&&ENERGY_COSTS[key])||15;return c}
+function spend(n=15){n=Math.max(0,Math.round(n));if(S.energy<n){toast("⚡ Need "+n+" energy — you have "+Math.round(S.energy)+". Finish Next Week to refill to "+maxEnergy()+".");return false}
+ S.energy-=n;_lastEnergySpend=n;return true}
+function refundEnergy(n){const r=n===undefined?_lastEnergySpend:n;if(r>0)S.energy=Math.min(maxEnergy(),S.energy+r);_lastEnergySpend=0;return r}
 function pay(cost){if(S.cash<cost){toast("Not enough cash ("+fmt$(cost)+" needed)");return false}S.cash-=cost;return true}
 function gainFans(n){n=Math.round(n*traitMult("fans"));S.fans=Math.max(0,S.fans+n);S.followers=Math.max(0,S.followers+Math.round(n*rnd(.7,1.5)));S.monthlyListeners=Math.max(0,Math.round(S.fans*rnd(.8,2.4)))}
 function skillAvg(){const k=S.skills;return (k.voice+k.writing+k.production+k.stage+k.instrument)/5}
@@ -174,9 +179,9 @@ function doAction(key){
   const a=ACTIONS[key];if(!a||!S.alive)return;
   if(S.age<a.min){toast("Unlocks at age "+a.min);return}
   if(a.need&&!a.need()){toast("Requirement not met yet");return}
-  if(!spend(1))return;
+  if(!spend(energyCost(key)))return;
   const cost=a.cost?a.cost():0;
-  if(cost&&!pay(cost)){S.energy++;return}
+  if(cost&&!pay(cost)){refundEnergy();return}
   a.fn();jingle([720]);buzz(12);checkProgress();save();render();
 }
 
@@ -186,7 +191,7 @@ function relocateMenu(){
     const big=/Lagos|London|Atlanta|Toronto/.test(t),cost=big?4500:2200;
     return "<button class='choice' onclick=\"doRelocate('"+t+"',"+cost+")\"><b>"+t+"</b><small>"+fmt$(cost)+" moving costs"+(big?" · bigger scene, more fans":" · calmer, cheaper life")+"</small></button>"}).join("");
   showModal("<h2>🧳 Relocate</h2><p>Currently in <b>"+esc(S.town)+"</b>. A new city resets your scene — fans, costs and energy shift.</p>"+opts+
-    "<button class='choice' onclick='cancelMenu()'><b>Stay put</b><small>Refund this action</small></button>");
+    "<button class='choice' onclick='cancelMenu()'><b>Stay put</b><small>Refund energy</small></button>");
 }
 function doRelocate(town,cost){if(!pay(cost)){toast("Not enough cash to move");return}
   const big=/Lagos|London|Atlanta|Toronto/.test(town);
@@ -196,17 +201,17 @@ function doRelocate(town,cost){if(!pay(cost)){toast("Not enough cash to move");r
 function genreMenu(){
   showModal("<h2>🔀 Pivot genre</h2><p>Currently <b>"+esc(S.genre)+"</b> · Trending: <b>"+S.trend+"</b>. Pivoting can unlock the trend bonus, but some fans won't follow.</p>"+
    GENRES.filter(g=>g!==S.genre).map(g=>"<button class='choice' onclick=\"doGenre('"+g+"')\"><b>"+g+(g===S.trend?" 🔥 trending":"")+"</b><small>"+(g===S.trend?"Ride the wave: release bonus this year":"Build a new lane")+"</small></button>").join("")+
-   "<button class='choice' onclick='cancelMenu()'><b>Keep my sound</b><small>Refund this action</small></button>");
+   "<button class='choice' onclick='cancelMenu()'><b>Keep my sound</b><small>Refund energy</small></button>");
 }
 function doGenre(g){const old=S.genre;S.genre=g;const lost=Math.round(S.fans*rnd(.02,.09));S.fans=Math.max(0,S.fans-lost);
   S.skills.writing=clamp(S.skills.writing+rnd(1,4));
   log("🔀 Pivoted from "+old+" to "+g+". Lost "+fmtN(lost)+" fans, gained a new lane.");closeModal();jingle([587,880]);save();render()}
-function cancelMenu(){S.energy=Math.min(maxEnergy(),S.energy+1);closeModal();save();render()}
+function cancelMenu(){refundEnergy();closeModal();save();render()}
 function interactPerson(i,kind){
   const p=S.people[i];if(!p||!S.alive)return;
   if(kind==="gift"){if(!pay(250))return;p.bond=clamp(p.bond+rnd(5,10));S.stats.happiness=clamp(S.stats.happiness+2);
     log("🎁 Gift for "+p.name+". Bond strengthened.")}
-  else{if(!spend(1))return;p.bond=clamp(p.bond+rnd(6,13));S.stats.happiness=clamp(S.stats.happiness+rnd(3,7));
+  else{if(!spend(6))return;p.bond=clamp(p.bond+rnd(6,13));S.stats.happiness=clamp(S.stats.happiness+rnd(3,7));
     if(/contact/i.test(p.role)){gainFans(ri(50,600));log("🤝 Time with "+p.name+" turned into opportunities.")}
     else log("☕ Quality time with "+p.name+" ("+p.role+").")}
   jingle([660,880]);buzz(12);checkProgress();save();render();
@@ -251,8 +256,8 @@ function release(type,opts={}){
   const promoCost=[0,1500+S.fame*60,8000+S.fame*320][opts.promo||0]||0;
   const collabCost=opts.collab?(opts.collab.startsWith("rival:")?3000+S.fame*150:800):0;
   const cost=(type==="album"?2500+S.studioLevel*800:600)+promoCost+collabCost;
-  if(!spend(1))return;
-  if(!pay(cost)){S.energy++;return}
+  if(!spend(type==="album"?35:18))return;
+  if(!pay(cost)){refundEnergy();return}
   const q=clamp(recordQuality()+(opts.collab?rnd(1,5):0));
   const title=opts.title||randomTitle();
   const reach=[1,1.35,1.9][opts.promo||0]*(opts.collab?1.45:1);
@@ -279,9 +284,9 @@ function release(type,opts={}){
 }
 function promo(){
   if(S.age<12){toast("Promo unlocks at 12");return}
-  if(!spend(1))return;
+  if(!spend(12))return;
   const cost=500+S.fame*120;
-  if(!pay(cost)){S.energy++;return}
+  if(!pay(cost)){refundEnergy();return}
   const n=Math.round((ri(300,3000)+S.followers*rnd(.03,.12))*traitMult("money"));gainFans(n);
   S.fame=clamp(S.fame+rnd(.5,2.2));log("Promo campaign: +"+fmtN(n)+" fans.");
   beep(760);save();render();
@@ -400,8 +405,8 @@ function nextGeneration(){
 
 /* ---------- Rendering ---------- */
 function bar(label,val){const cls=val<30?"low":val>70?"good":"";return "<div class='stat'><label><span>"+label+"</span><b>"+Math.round(val)+"</b></label><div class='bar'><i class='"+cls+"' style='width:"+clamp(val)+"%'></i></div></div>"}
-function actionBtn(key){const a=ACTIONS[key];const locked=S.age<a.min;const req=a.need&&!a.need();const cost=a.cost?a.cost():0;
- return "<button class='action' "+(locked||req?"disabled":"")+" onclick=\"doAction('"+key+"')\"><b>"+a.icon+" "+a.name+"</b><span>"+a.desc+"</span><em>"+(locked?"🔒 Age "+a.min+"+":req?"🔒 Requirement not met":cost?fmt$(cost)+" · 1 action":"1 action")+"</em></button>"}
+function actionBtn(key){const a=ACTIONS[key];const locked=S.age<a.min;const req=a.need&&!a.need();const cost=a.cost?a.cost():0;const ec=energyCost(key);const tired=S.energy<ec;
+ return "<button class='action"+(tired&&!locked&&!req?" tired":"")+"' "+(locked||req||tired?"disabled":"")+" onclick=\"doAction('"+key+"')\"><b>"+a.icon+" "+a.name+"</b><span>"+a.desc+"</span><em>"+(locked?"🔒 Age "+a.min+"+":req?"🔒 Requirement not met":tired?"⚡ "+ec+" · need "+(ec-Math.round(S.energy))+" more":(cost?fmt$(cost)+" · ":"")+"⚡ "+ec)+"</em></button>"}
 function actionsFor(t){return "<div class='actions'>"+Object.keys(ACTIONS).filter(k=>ACTIONS[k].tab===t).map(actionBtn).join("")+"</div>"}
 function render(){
   if(!S)return;
@@ -413,8 +418,8 @@ function render(){
   $("#netWorth").textContent=fmt$(netWorth());
   $("#cashLine").textContent="Cash "+fmt$(S.cash)+(S.debt?" · Debt "+fmt$(S.debt):"");
   $("#ageLabel").textContent="Age "+S.age+" · "+S.year;
-  $("#energyLabel").textContent="⚡ "+S.energy+" actions left";
-  const pips=$("#energyPips");if(pips)pips.innerHTML=Array.from({length:maxEnergy()},(_,i)=>"<i class='"+(i<S.energy?"on":"")+"'></i>").join("");
+  $("#energyLabel").textContent="⚡ "+Math.round(S.energy)+" / "+maxEnergy();
+  const pips=$("#energyPips");if(pips)pips.innerHTML="<i class='on' style='width:"+clamp(S.energy/maxEnergy()*100)+"%'></i>";
   const rs=$("#recapSlot");
   if(rs){const r=S.lastRecap;
     rs.innerHTML=r&&r.age===S.age?"<section class='card recap'><div class='section-head'><h3>🗓️ Year "+r.year+" recap · Age "+r.age+"</h3><button class='ghost small' onclick='dismissRecap()'>Dismiss</button></div>"+
@@ -441,11 +446,11 @@ function render(){
       "<div><small>Fans</small><strong>"+fmtN(S.fans)+"</strong></div><div><small>Followers</small><strong>"+fmtN(S.followers)+"</strong></div>"+
       "<div><small>Monthly listeners</small><strong>"+fmtN(S.monthlyListeners)+"</strong></div><div><small>Studio level</small><strong>"+S.studioLevel+"</strong></div></div>"+
       "<div class='actions' style='margin-top:12px'>"+
-      "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Release single</b><span>Name it, promo budget, collabs.</span><em>"+fmt$(600)+" · 1 action · age 12+</em></button>"+
-      "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Release album</b><span>Bigger streams, bigger legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · 1 action · 1/year</em></button>"+
-      "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads, stunts.</span><em>"+fmt$(500+S.fame*120)+" · 1 action</em></button>"+
+      "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Release single</b><span>Name it, promo budget, collabs.</span><em>"+fmt$(600)+" · ⚡18 · age 12+</em></button>"+
+      "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Release album</b><span>Bigger streams, bigger legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · ⚡35 · 1/year</em></button>"+
+      "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads, stunts.</span><em>"+fmt$(500+S.fame*120)+" · ⚡12</em></button>"+
       "<button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>"+(S.label?esc(S.label.name)+" · "+S.labelYearsLeft+"y left":"Independent · 85% royalties")+"</em></button>"+
-      (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait out the deal.</span><em>1 action-free</em></button>":"")+
+      (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait out the deal.</span><em>Free</em></button>":"")+
       "</div><h4>Train craft</h4>"+actionsFor("music")+"</section>"+
       "<section class='card'><h3>💿 Discography</h3>"+(disco.length?"<ul class='list'>"+disco.map(r=>"<li><div><b>"+esc(r.title)+"</b>"+(r.collab?" <small style='display:inline'>ft. "+esc(r.collab)+"</small>":"")+" <span class='badge'>"+r.type+"</span>"+(r.streams>=10e6?" <span class='badge plat'>💎 Diamond</span>":r.streams>=2e6?" <span class='badge plat'>🏆 Platinum</span>":r.streams>=5e5?" <span class='badge'>🥇 Gold</span>":"")+"<small>"+r.year+" · quality "+r.quality+" · "+fmtN(r.streams)+" streams · earned "+fmt$(r.earned)+"</small></div>"+(r.chart?"<span class='badge'>#"+r.chart+"</span>":"")+"</li>").join("")+"</ul>":"<p class='fine'>No releases yet. Train, then drop your first single at 12+.</p>")+"</section>";
   }else if(tab==="career"){
@@ -468,12 +473,12 @@ function render(){
     "<h4>🏅 Achievements · "+Object.keys(S.achievements).length+"/"+ACHIEVEMENTS.length+"</h4>"+achievementsHTML()+
     "<h4>💾 Save slots</h4><div class='slot-row'>"+[1,2,3].map(n=>{const sv=loadSave(n);
       return "<button onclick='switchSlot("+n+")' class='"+(n===activeSlot()?"sel":"")+"'><b>Slot "+n+(n===activeSlot()?" · current":"")+"</b><small>"+(sv?esc(sv.stage)+" · Age "+sv.age:"Empty — start a life here")+"</small></button>"}).join("")+"</div><div style='height:12px'></div>"+
-    "<div class='actions'><button class='action' onclick='boost()'><b>⚡ +2 actions boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
+    "<div class='actions'><button class='action' onclick='boost()'><b>⚡ +50 energy boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
     "<button class='action' onclick='exportSave()'><b>💾 Export save</b><span>Download your life as a file.</span><em>Offline backup</em></button>"+
     "<button class='action' onclick='importSave()'><b>📂 Import save</b><span>Restore from an exported file.</span><em>Offline</em></button>"+
     "<button class='action' onclick='newGame()'><b>🔄 New life</b><span>Start over (current life erased).</span><em>Careful</em></button></div></section>"+
     "<section class='card'><h3>⭐ Premium & support</h3><div class='shop-grid'>"+
-    shopItem("premiumPass","Premium Pass","6 actions/year, exclusive traits, no ads. One-time.","$4.99")+
+    shopItem("premiumPass","Premium Pass","125⚡ max energy, exclusive traits, no ads. One-time.","$4.99")+
     shopItem("removeAds","Remove Ads","Clean, uninterrupted life.","$2.99")+
     shopItem("supporterPack","Supporter Pack","Cosmetics + name in credits. Fund development.","$9.99")+
     "</div><p class='note'>Payments activate when checkout links are configured by the developer. The full game is playable free, offline, with no account.</p></section>";
@@ -510,12 +515,12 @@ function buyItem(key){
   const cfg=window.ALIEN_SEASON_CONFIG||{};const url=(cfg.checkout||{})[key];
   track("shop_click",{key,configured:!!url});
   if(url){window.open(url,"_blank","noopener");return}
-  showModal("<h2>⭐ Coming soon</h2><p>Checkout isn't live yet — no fake purchases here. The full game stays free and offline. Premium will add 6 actions/year, exclusive traits and no ads.</p><button class='primary big' onclick='closeModal()'>Keep playing free</button>");
+  showModal("<h2>⭐ Coming soon</h2><p>Checkout isn't live yet — no fake purchases here. The full game stays free and offline. Premium will raise max energy to 125⚡, exclusive traits and no ads.</p><button class='primary big' onclick='closeModal()'>Keep playing free</button>");
 }
 function boost(){
   if(S.boostUsedYear===S.year){toast("Boost already used this year");return}
   const cfg=window.ALIEN_SEASON_CONFIG||{};
-  S.boostUsedYear=S.year;S.energy+=2;log("⚡ Boost: +2 actions this year.");toast("+2 actions ⚡");
+  S.boostUsedYear=S.year;S.energy=Math.min(maxEnergy(),S.energy+50);log("⚡ Boost: +50 energy.");toast("+50⚡ energy");
   if(!(cfg.ads&&cfg.ads.provider))track("boost_free",{});
   save();render();
 }
@@ -575,7 +580,7 @@ $("#clearJournal").addEventListener("click",()=>{S.journal=[];save();render()});
 $("#modalClose").addEventListener("click",()=>{if(!window._modalLock)closeModal()});
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&!window._modalLock)closeModal()});
 $("#soundBtn").addEventListener("click",()=>{soundOn=!soundOn;prefs.sound=soundOn;localStorage.setItem(PREF_KEY,JSON.stringify(prefs));$("#soundBtn").textContent=soundOn?"♪":"∅";toast(soundOn?"Sound on":"Sound off")});
-$("#menuBtn").addEventListener("click",()=>showModal("<h2>◉ Alien Season</h2><p><b>How to play:</b> Use your ⚡ actions each year, then AGE UP. Train craft young, release from 12, chase the trending genre, read label deals, tour when famous, protect health & relationships. Die with a legacy — or pass the name to your child.</p><p>Progress saves automatically on this device and works fully offline. Quests & achievements live in Life/Legacy. Export saves or switch slots in Legacy. Space = age up.</p><button class='choice' onclick='closeModal()'><b>Resume</b></button>"+(S?"<button class='choice' onclick='closeModal();newGame()'><b>New life</b></button>":"")));
+$("#menuBtn").addEventListener("click",()=>showModal("<h2>◉ Alien Season</h2><p><b>How to play:</b> Spend your 100⚡ energy each week — every action costs a different amount — then Finish Next Week to refill. Train craft young, release from 12, chase the trending genre, read label deals, tour when famous, protect health & relationships. Die with a legacy — or pass the name to your child.</p><p>Progress saves automatically on this device and works fully offline. Quests & achievements live in Life/Legacy. Export saves or switch slots in Legacy. Space = age up.</p><button class='choice' onclick='closeModal()'><b>Resume</b></button>"+(S?"<button class='choice' onclick='closeModal();newGame()'><b>New life</b></button>":"")));
 document.addEventListener("keydown",e=>{
   const tag=(e.target&&e.target.tagName)||"";
   if(/INPUT|SELECT|TEXTAREA/.test(tag))return;

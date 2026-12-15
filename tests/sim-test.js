@@ -62,7 +62,7 @@ const mlscheck=run(`(()=>{S.alive=true;S.age=24;S.fame=42;S.fans=Math.max(S.fans
   const bedroom=m.roster.find(a=>tierFor(a.fame,a.fans)==="Bedroom");
   const iconic=m.roster.find(a=>tierFor(a.fame,a.fans)==="Iconic");
   m.pendingFeature={id:bedroom.id,name:bedroom.name,fee:100,split:8,tier:"Bedroom"};
-  const songsBefore=S.songs.length;S.energy=4;m.energy=100;
+  const songsBefore=S.songs.length;S.energy=100;m.energy=100;
   release("single",{title:"Feature Test"});
   const featRec=S.songs[0];
   const tier=tierFor(S.fame,S.fans),rank=playerRank();
@@ -81,6 +81,33 @@ if(mlsObj.pending)throw new Error("pending feature not consumed");
 if(mlsObj.apps<16)throw new Error("apps missing");
 if(run("ACHIEVEMENTS.length")<45)throw new Error("v4 achievements missing");
 if(run("QUESTS.length")<25)throw new Error("v4 quests missing");
+// v4.1 energy: 100 pool, every action priced differently, weekly refill
+const echeck=run(`(()=>{S.alive=true;S.age=24;S.premium=false;S.energy=100;MLS().energy=100;
+  const keys=Object.keys(ACTIONS);
+  const unpriced=keys.filter(k=>!ENERGY_COSTS[k]);
+  const costs=keys.map(k=>energyCost(k));
+  const before={family:energyCost("family"),single:RELEASE_ENERGY.single,album:RELEASE_ENERGY.album,
+    promo:PROMO_ENERGY,tour:energyCost("tour"),worldTour:energyCost("worldTour")};
+  doAction("family");const afterFamily=S.energy;
+  doAction("voice");const afterVoice=S.energy;
+  S.energy=10;MLS().energy=10;const journalBefore=S.journal.length;
+  doAction("tour");const blockedEnergy=S.energy,blockedJournal=S.journal.length===journalBefore;
+  const btn=actionBtn("tour");
+  nextWeek(true);const refilled=S.energy;
+  S.energy=100;doAction("relocate");const afterRelocate=S.energy;cancelMenu();const afterCancel=S.energy;
+  S.energy=3;MLS().energy=75;syncEnergy();const migrated=S.energy;
+  return JSON.stringify({actions:keys.length,unpriced,min:Math.min(...costs),max:Math.max(...costs),
+    distinct:new Set(costs).size,before,afterFamily,afterVoice,blockedEnergy,blockedJournal,
+    btnShowsCost:btn.includes("⚡ 30"),btnDisabled:btn.includes("disabled"),refilled,afterRelocate,afterCancel,migrated})})()`);
+console.log("energy:",echeck);
+const eObj=JSON.parse(echeck);
+if(eObj.unpriced.length)throw new Error("unpriced actions: "+eObj.unpriced.join(","));
+if(eObj.min<5||eObj.max>40||eObj.distinct<12)throw new Error("energy costs not varied enough");
+if(eObj.afterFamily!==94||eObj.afterVoice!==84)throw new Error("variable energy spend failed");
+if(eObj.blockedEnergy!==10||!eObj.blockedJournal||!eObj.btnShowsCost||!eObj.btnDisabled)throw new Error("insufficient-energy block failed");
+if(eObj.refilled!==100)throw new Error("weekly energy refill failed");
+if(eObj.afterRelocate!==82||eObj.afterCancel!==100)throw new Error("menu cancel refund failed");
+if(eObj.migrated!==75)throw new Error("old-save energy migration failed");
 // destiny: 27 club forces final encore at 27
 run(`S.alive=true;S.age=26;MLS().destiny="club27";ageUp();if(window._event)chooseEvent(0);`);
 if(run("S.alive")!==false)throw new Error("27 club destiny failed");

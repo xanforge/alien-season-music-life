@@ -180,6 +180,22 @@ QUESTS.push(
  {id:"qWeeks",icon:"🗓️",name:"52-week grind",desc:"Live 52 weeks",goal:52,prog:()=>MLS().weekIndex,reward:4000,rewardTxt:"$4,000"},
 );
 
+/* ---------- Energy: 100 pool, every action priced differently ---------- */
+const ENERGY_COSTS={
+ study:8,library:5,gym:9,meditate:5,doctor:7,vacation:16,therapy:8,relocate:18,charity:10,rehab:20,stargaze:5,timeCapsule:6,
+ voice:10,instrument:9,write:8,produce:11,freestyle:10,genrePivot:14,mixtape:16,deluxe:15,ghostwrite:14,prodCredit:14,
+ sampleClear:10,dissTrack:15,lyricBattle:10,studioRhythm:7,setlist:8,eraShift:14,streamFarm:16,featureRoster:12,
+ social:8,network:11,family:6,date:10,partnerTime:8,marry:24,kid:26,fanWar:14,fanCult:12,religion:6,politics:14,
+ election:34,charityGala:18,mansionParty:18,
+ jobHunt:12,workHard:13,university:28,quitJob:6,gig:16,tour:30,merch:14,brandDeal:13,syncDeal:13,festival:26,fanClub:14,
+ podcast:13,tvShow:16,voiceAct:15,movieRole:28,biopic:34,awardCeremony:15,labelBidding:16,worldTour:38,viralStunt:15,retire:10,comeback:24,
+ invest:9,studio:16,house:24,car:18,jewelry:14,mansion:30,crypto:9,nftDrop:13,
+ hireManager:10,hirePR:9,hireSecurity:9,hireEntourage:8,business:24,employees:15,labelEmpire:26};
+const RELEASE_ENERGY={single:18,album:35},PROMO_ENERGY=12,HANGOUT_ENERGY=6;
+function syncEnergy(){const m=MLS();
+  if(typeof S.energy!=="number")S.energy=m.energy;
+  if(S.energy<=6&&m.energy>S.energy+6)S.energy=m.energy; /* old-save migration */
+  S.energy=clamp(Math.round(S.energy),0,maxEnergy());m.energy=S.energy;return S.energy}
 /* ---------- Feature system ---------- */
 ACTIONS.featureRoster={tab:"music",icon:"🤝",name:"Request a feature",desc:"Fictional roster artists, Bedroom → Iconic. Fee + royalty split.",min:13,
   fn(){rosterMenu("All")}};
@@ -352,8 +368,8 @@ function nextWeek(silent){
     if(fanDelta>0)gainFans(fanDelta);else S.fans=Math.max(0,S.fans+fanDelta);
   }
   S.monthlyListeners=Math.max(0,Math.round(S.fans*rnd(.8,2.4)+cat.streams*.12));
-  /* energy refill: +50/week (2 actions), burst cap 100 (4) */
-  m.energy=clamp(m.energy+50,0,100);
+  /* energy refill: back to full 100⚡ (125 premium) every week */
+  S.energy=maxEnergy();m.energy=S.energy;
   rosterWeeklyTick();
   m.weekIndex++;
   const review={week:m.week,year:S.year,month:MONTH_NAMES[monthOfWeek(m.week)],
@@ -381,7 +397,7 @@ function finishYear(review,silent){
   }
   ageUp(); /* yearly engine: ageing, bills, royalties, death, event */
   rosterYearlyTick();
-  m.energy=100;m.reps={};
+  S.energy=maxEnergy();m.energy=S.energy;m.reps={};
   if(S&&S.alive&&!silent){
     save();render();
     if(window._event&&!$("#modal").classList.contains("hidden")){
@@ -549,8 +565,8 @@ function homeHTML(){
   "<section class='reach-card'><div class='reach-nums'><div><b>"+fmtN(S.monthlyListeners)+"</b><small>Reach</small></div>"+
     "<div><b>"+fmtN(S.fans)+"</b><small>Fans</small></div></div><div class='globe' aria-hidden='true'></div>"+
     "<button class='secondary' onclick=\"tab='social';render()\">📊 Open apps & analytics</button></section>"+
-  "<section class='card'><div class='section-head'><h3>🎯 This week's focus</h3><span class='chip gold'>⚡ "+m.energy+" energy</span></div>"+
-    "<p class='fine' style='text-align:left'>Actions cost 25⚡. Energy refills +50 every week. Major moves cool down — variety beats grinding.</p>"+
+  "<section class='card'><div class='section-head'><h3>🎯 This week's focus</h3><span class='chip gold'>⚡ "+Math.round(m.energy)+" / "+maxEnergy()+" energy</span></div>"+
+    "<p class='fine' style='text-align:left'>100⚡ each week. Every action costs a different amount (5–38⚡) — cheap moves stack, big moves drain. Major moves cool down.</p>"+
     questsHTML(2)+"</section>"+
   "<section class='card'><h3>🧬 Life moves</h3>"+actionsFor("life")+"</section>";
 }
@@ -578,10 +594,10 @@ function studioHTML(){
       (r.chart?"<span class='badge'>#"+r.chart+"</span>":"")+"</li>").join("")+"</ul></section>"
     :"<div class='empty-dashed'>No released music yet.<br>Create a track to get started.</div>")+
   "<section class='card'><h3>🎙️ Create & train</h3><div class='actions'>"+
-    "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Write a song</b><span>Single: title, promo, collab.</span><em>"+fmt$(600)+" · 25⚡ · age 12+</em></button>"+
-    "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Create a project</b><span>Album: bigger streams, legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · 25⚡ · 1/year</em></button>"+
+    "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Write a song</b><span>Single: title, promo, collab.</span><em>"+fmt$(600)+" · ⚡18 · age 12+</em></button>"+
+    "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Create a project</b><span>Album: bigger streams, legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · ⚡35 · 1/year</em></button>"+
     "<button class='action' onclick=\"rosterMenu('All')\"><b>🤝 Features</b><span>Fictional roster, Bedroom → Iconic.</span><em>"+MLS().featuresDone+" done</em></button>"+
-    "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads.</span><em>"+fmt$(500+S.fame*120)+" · 25⚡</em></button>"+
+    "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads.</span><em>"+fmt$(500+S.fame*120)+" · ⚡12</em></button>"+
     "<button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>"+(S.label?esc(S.label.name):"Independent · 85%")+"</em></button>"+
     (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait it out.</span><em>Free</em></button>":"")+
     "</div><h4>Skills & craft</h4>"+actionsFor("music")+"</section>";
@@ -700,7 +716,7 @@ function worldPanelHTML(key){
       "<section class='card'>"+actionCards(["gig","tour","festival","setlist"])+"</section>");
     case "radio":return panelHTML("Radio","Airplay & promo",
       "<section class='card'><p class='fine' style='text-align:left'>Trending genre: <b>"+S.trend+"</b>"+(S.trend===S.genre?" — that's you 🔥":"")+"</p>"+
-      "<div class='actions'><button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads.</span><em>"+fmt$(500+S.fame*120)+" · 25⚡</em></button></div>"+
+      "<div class='actions'><button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads.</span><em>"+fmt$(500+S.fame*120)+" · ⚡12</em></button></div>"+
       actionCards(["syncDeal","brandDeal","fanClub"])+"</section>");
     case "catalog":return panelHTML("Catalog","Discography & vault",
       "<section class='card'><div class='kv'><div><small>Singles</small><strong>"+S.songs.length+"</strong></div><div><small>Albums</small><strong>"+S.albums.length+"</strong></div><div><small>Streams</small><strong>"+fmtN(totalStreams())+"</strong></div><div><small>Earned</small><strong>"+fmt$(catalogueEarned())+"</strong></div></div>"+
@@ -747,7 +763,7 @@ function openApp(id){
   const top=[...S.songs,...S.albums].sort((x,y)=>y.streams-x.streams)[0];
   let extra="";
   if(id==="chirpline"||id==="snapframe"||id==="cliptok"||id==="viewtube")
-    extra="<button class='primary big' onclick=\"closeModal();doAction('social')\">Post content · 25⚡</button>";
+    extra="<button class='primary big' onclick=\"closeModal();doAction('social')\">Post content · ⚡8</button>";
   else if(id==="wavely"||id==="tuneloop"||id==="indiewave"||id==="hiwave"||id==="orbitmusic")
     extra="<button class='primary big' onclick=\"closeModal();tab='studio';render()\">Open Studio</button>";
   else if(id==="chartorbit")extra="<button class='primary big' onclick=\"closeModal();worldPanel('charts')\">View charts</button>";
@@ -799,7 +815,7 @@ function settingsPanelHTML(key){
   }
   if(key==="general")return back+"<section class='card'><h3>⚙️ General</h3><div class='actions'>"+
     "<button class='action' onclick='toggleSound4()'><b>"+(soundOn?"🔊 Sound on":"🔇 Sound off")+"</b><span>Jingles & feedback.</span><em>Tap to toggle</em></button>"+
-    "<button class='action' onclick='boost()'><b>⚡ +2 actions boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
+    "<button class='action' onclick='boost()'><b>⚡ +50 energy boost</b><span>"+(S.boostUsedYear===S.year?"Used this year":"Once per year")+"</span><em>Free / rewarded</em></button>"+
     "<button class='action' onclick='scenarioMenu()'><b>🎬 Custom scenario</b><span>Next life modifiers.</span><em>"+SCENARIOS[prefs.scenario||"none"].name+"</em></button>"+
     "<button class='action' onclick='dailyMenu()'><b>📅 Daily challenge</b><span>Seeded life for today.</span><em>"+dailyChallengeInfo().seed+"</em></button></div></section>"+systemsSettingsHTML();
   if(key==="appearance")return back+settingsHTML();
@@ -828,7 +844,7 @@ function mainMenu(){
 }
 function helpMenu(){
   showModal("<h2>🆘 How to play</h2>"+
-  "<p><b>Weekly loop:</b> spend ⚡ energy on actions (25 each), then <b>Finish Next Week</b>. Streams, fans, buzz, news and inbox mail update weekly; Week in Review shows the numbers. Week 52 rolls into a new year of life.</p>"+
+  "<p><b>Weekly loop:</b> spend your <b>100⚡</b> — every action costs a different amount (family time 6⚡, a single 18⚡, a world tour 38⚡) — then <b>Finish Next Week</b> to refill to full. Streams, fans, buzz, news and inbox mail update weekly; Week in Review shows the numbers. Week 52 rolls into a new year of life.</p>"+
   "<p><b>Home</b> tier & reach · <b>Studio</b> releases & features · <b>World</b> touring, label, charts, jobs · <b>Social</b> apps & people · <b>Settings</b> saves & legacy.</p>"+
   "<p><b>Roster:</b> fictional artists from Bedroom to Iconic. Request features, accept inbox feature offers, climb the rankings.</p>"+
   "<p>Keyboard: 1–5 tabs · Space next week. Fully offline, no account.</p>"+
@@ -839,17 +855,6 @@ function helpMenu(){
 const COOLDOWNS={gig:3,tour:20,worldTour:26,festival:20,merch:6,brandDeal:6,syncDeal:6,podcast:4,tvShow:8,
   movieRole:20,voiceAct:8,viralStunt:6,fanWar:8,streamFarm:8,nftDrop:8,mixtape:6,deluxe:10,ghostwrite:4,
   prodCredit:4,dissTrack:6,lyricBattle:3,studioRhythm:2,featureRoster:2,jobHunt:8,workHard:8,invest:4,crypto:2};
-function syncEnergyIn(){
-  const m=MLS();
-  if(S.energy>maxEnergy())return false; /* boost / test bypass */
-  S.energy=Math.floor(m.energy/25);
-  return true;
-}
-function syncEnergyOut(before){
-  const spent=before-S.energy;
-  if(spent>0)MLS().energy=clamp(MLS().energy-spent*25,0,100);
-  return spent;
-}
 const _mlsDoAction=doAction;
 doAction=function(key){
   if(!S||!ACTIONS[key])return _mlsDoAction(key);
@@ -857,13 +862,14 @@ doAction=function(key){
   if(cd&&m.cooldowns[key]&&m.weekIndex<m.cooldowns[key]){
     toast("⏳ "+ACTIONS[key].name+" cools down in "+(m.cooldowns[key]-m.weekIndex)+" week(s)");return;
   }
-  const synced=syncEnergyIn();
-  if(synced&&S.energy<1){toast("⚡ No energy — Finish Next Week to refill");return}
+  syncEnergy();
+  const ec=energyCost(key);
+  if(S.energy<ec){toast("⚡ "+ACTIONS[key].name+" needs "+ec+" energy — you have "+S.energy+". Finish Next Week to refill to "+maxEnergy()+".");return}
   const before=S.energy,journalBefore=S.journal.length;
   const snap={stats:{...S.stats},skills:{...S.skills},fame:S.fame};
   const reps=m.reps[key]||0;
   _mlsDoAction(key);
-  const spent=synced?syncEnergyOut(before):0;
+  const spent=before-S.energy;MLS().energy=S.energy;
   const executed=spent>0||S.journal.length>journalBefore;
   if(executed){
     if(cd)m.cooldowns[key]=m.weekIndex+cd;
@@ -881,11 +887,11 @@ const _mlsRelease=release;
 release=function(type,opts){
   if(!S)return _mlsRelease(type,opts);
   const m=MLS(),beforeCount=catalogueSize();
-  const synced=syncEnergyIn();
-  if(synced&&S.energy<1){toast("⚡ No energy — Finish Next Week to refill");return}
-  const before=S.energy;
+  syncEnergy();
+  const ec=RELEASE_ENERGY[type]||18;
+  if(S.energy<ec){toast("⚡ Releasing needs "+ec+" energy — you have "+S.energy+". Finish Next Week to refill.");return}
   _mlsRelease(type,opts||{});
-  if(synced)syncEnergyOut(before);
+  MLS().energy=S.energy;
   if(catalogueSize()>beforeCount&&m.pendingFeature){
     const pf=m.pendingFeature,a=artistById(pf.id);
     const rec=(type==="album"?S.albums:S.songs)[0];
@@ -915,10 +921,9 @@ release=function(type,opts){
 const _mlsPromo=promo;
 promo=function(){
   if(!S)return _mlsPromo();
-  const synced=syncEnergyIn();
-  if(synced&&S.energy<1){toast("⚡ No energy — Finish Next Week to refill");return}
-  const before=S.energy;_mlsPromo();
-  if(synced){syncEnergyOut(before);save();render()}
+  syncEnergy();
+  if(S.energy<PROMO_ENERGY){toast("⚡ Promo needs "+PROMO_ENERGY+" energy — you have "+S.energy+". Finish Next Week to refill.");return}
+  _mlsPromo();MLS().energy=S.energy;save();render()
 };
 function destinyDue(){
   const m=MLS();if(!S.alive)return false;
@@ -948,13 +953,14 @@ ageUp=function(){
   if(!S||S.age===prevAge)return;
   const m=MLS();
   if(m.rosterYear!==S.year){m.rosterYear=S.year;rosterYearlyTick()}
-  m.energy=100;m.reps={};
+  S.energy=maxEnergy();m.energy=S.energy;m.reps={};
   if(S.alive&&destinyDue())forceDestinyDeath();
   save();
 };
 const _mlsRender=render;
 render=function(){
   if(!S){_mlsRender();return}
+  syncEnergy();
   const m=MLS();
   const view=TAB_MAP[tab]||"home";
   const legacyTab={home:"life",studio:"music",world:"career",social:"social",settings:"legacy"}[view];
@@ -970,7 +976,7 @@ render=function(){
       "<span class='hud-pill'><span><small>"+MONTHS[monthOfWeek(m.week)]+" "+S.year+" · W"+m.week+"</small>"+esc(S.stage)+"</span>"+
       "<span class='tier-tag'>"+(S.premium?"PREMIUM":"FREE TIER")+"</span><span class='week-dots'>"+dots+"</span></span>"+
       "<span class='hud-pill'>💵 "+fmt$(S.cash)+"</span>"+
-      "<span class='hud-pill'>⚡ "+m.energy+"</span>"+
+      "<span class='hud-pill'>⚡ "+Math.round(m.energy)+"/"+maxEnergy()+"</span>"+
       "<span class='spacer'></span>"+
       "<button class='hud-btn' onclick='openInbox()' aria-label='Inbox'>📬"+(unreadMail()?"<span class='badge'>"+unreadMail()+"</span>":"")+"</button>"+
       "<button class='hud-btn' onclick='mainMenu()' aria-label='Menu'>☰</button>";
@@ -995,9 +1001,9 @@ render=function(){
   }
   /* age bar = weekly loop */
   const al=$("#ageLabel");if(al)al.textContent="Age "+S.age+" · "+dateLabel();
-  const el=$("#energyLabel");if(el)el.textContent="⚡ "+m.energy;
+  const el=$("#energyLabel");if(el)el.textContent="⚡ "+Math.round(m.energy)+" / "+maxEnergy();
   const pips=$("#energyPips");
-  if(pips&&pips.innerHTML!==undefined)pips.innerHTML=Array.from({length:4},(_,i)=>"<i class='"+(m.energy>=(i+1)*25?"on":"")+"'></i>").join("");
+  if(pips&&pips.innerHTML!==undefined)pips.innerHTML="<i class='on"+(m.energy<20?" low":"")+"' style='width:"+clamp(m.energy/maxEnergy()*100)+"%'></i>";
   const ab=$("#ageBtn");
   if(ab){ab.disabled=!S.alive;
     if(ab.innerHTML!==undefined)ab.innerHTML="<span>FINISH NEXT WEEK</span><small>⏩</small>"}
@@ -1075,7 +1081,7 @@ startLife=function(){
   S.age=startAge;S.year=startYear;
   S.education=startAge>=18?"Secondary graduate":startAge>=12?"Secondary school":startAge>=5?"Primary school":"None";
   Object.keys(S.skills).forEach(k=>S.skills[k]=clamp(S.skills[k]+Math.round(startAge*.7)));
-  m.week=1;m.weekIndex=0;m.energy=100;m.inbox=[];m.news=[];m.cooldowns={};m.reps={};
+  m.week=1;m.weekIndex=0;S.energy=maxEnergy();m.energy=S.energy;m.inbox=[];m.news=[];m.cooldowns={};m.reps={};
   m.fanbase=fanbase||(S.stage+" Nation");
   m.presentation=createState.presentation;
   m.destiny=createState.destiny;
@@ -1249,4 +1255,4 @@ wireCreation();
 Object.assign(window,{nextWeek,simulateMonth,showWeekReview,reviewGo,closeReview,openInbox,openMail,
   acceptMailFeature,acceptMailInterview,claimMailPlaylist,declineMail,rosterMenu,artistCard,requestFeature,
   studioMenu,vaultMenu,worldPanel,openApp,openNews,togglePauseNotifs,toggleSound4,mainMenu,helpMenu,
-  destinySheet,pickDestiny,gotoStep,MLS,tierFor,playerRank,startLife,doAction,release,promo});
+  destinySheet,pickDestiny,gotoStep,MLS,tierFor,playerRank,startLife,doAction,release,promo,ENERGY_COSTS,RELEASE_ENERGY,PROMO_ENERGY,syncEnergy,energyCost});

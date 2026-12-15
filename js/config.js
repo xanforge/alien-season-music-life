@@ -5,7 +5,7 @@ window.ALIEN_SEASON_CONFIG = {
   version: "2.0.0",
   // Checkout links (e.g. Paystack / Flutterwave / Stripe Payment Links / Gumroad)
   checkout: {
-    premiumPass: "",   // one-time: +2 actions/year, exclusive traits, no ads
+    premiumPass: "",   // one-time: 125⚡ max energy, exclusive traits, no ads
     removeAds: "",
     supporterPack: ""  // cosmetics + name in credits
   },

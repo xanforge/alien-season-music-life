@@ -18,12 +18,21 @@ name to the next generation.
 
 ## Features
 
+### v4.1 — 100⚡ variable-cost energy
+- **Energy pool replaces action counts**: 100⚡ every week (125⚡ premium),
+  refilled to full on Finish Next Week. Every one of the 81 actions has its
+  own price (5–38⚡): family time 6⚡, voice lessons 10⚡, promo 12⚡,
+  single 18⚡, album 35⚡, tour 30⚡, world tour 38⚡. Cheap moves stack,
+  big moves drain; buttons show their ⚡ price and grey out when you can't
+  afford them; cancelling a menu refunds its exact price; +50⚡ boost once
+  a year; old saves migrate.
+
 ### v4.0 — Weekly-loop premium UI + fictional roster
 - **3-step artist creation**: Identity (stage name, fanbase name, presentation,
   avatar/photo) → Origin (genre, region, start year/age, origin-story cards)
   → Destiny (lifespan plan: Natural / 27 Club / Tragic Legend / Exact Age,
   four difficulties, career preview), then a cinematic intro sequence
-- **Weekly loop**: Finish Next Week, 100⚡ energy (actions cost 25, +50/week),
+- **Weekly loop**: Finish Next Week, 100⚡ energy pool — every action costs a different amount (5–38⚡; single 18⚡, album 35⚡, promo 12⚡), refilled to full each week,
   cooldowns + diminishing returns, weekly catalogue streams/revenue, buzz,
   news ticker, and a **Week in Review** analytics carousel
 - **Inbox mail system**: feature offers, playlist adds, interview invites,
