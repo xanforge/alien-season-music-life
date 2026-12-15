@@ -18,6 +18,21 @@ name to the next generation.
 
 ## Features
 
+### v6.1 — Monetization & growth layer (zero-spend, honest)
+- **Landing/supporter section** on the create screen (Premium $4.99 /
+  Season $3.99 / Remove Ads $2.99 / Supporter $9.99), **waitlist email
+  capture** (backend-free; on-device-only until an endpoint is set, and
+  the UI says so), **donation placeholder**, **share/viral loop**
+  (Web Share + WhatsApp/X/Telegram intents, scout `?ref=` codes, UTM),
+  **install prompt** with iOS instructions, **SEO/social meta**
+  (OG/Twitter/JSON-LD/robots/sitemap).
+- **Rewarded-ad bridge readiness** (daily cap + cooldown, ad-free owners
+  excluded, reward only on verified completion) and **license-key +
+  checkout-return scaffolding** — entitlements grant only from a
+  configured server endpoint, never from a click or URL.
+- Activation = paste real links into `js/config.js` only.
+  Owner checklist: `docs/MONETIZATION.md`.
+
 ### v6.0 — Seasons & Legacy (all feasible improvements)
 - **Audio / Beat Lab**: original WebAudio loops generated on-device per genre
   (12 groove families covering all 32 genres — Afrobeats, Amapiano, trap,
@@ -188,12 +203,13 @@ Use a private upload keystore before Play Store submission — never commit it.
 
 ## Monetization setup
 
-1. Create checkout links (Paystack / Flutterwave / Stripe Payment Links /
-   Gumroad) and paste them into `js/config.js`.
-2. For ads, get approved by an ad network, then set provider/unit IDs in
-   `js/config.js` and wire the rewarded boost.
-3. Play Store: $25 developer account, signed AAB, privacy policy URL
-   (`privacy.html`), data-safety form (no data collected by default).
+See **`docs/MONETIZATION.md`** for the full owner checklist. Short version:
+paste Paystack/Flutterwave/Stripe/Gumroad checkout links (plus optional
+donation + waitlist endpoints) into `js/config.js` and redeploy — that one
+file activates the store. A tiny webhook-verifying restore/license
+endpoint is required before paid unlocks can be delivered honestly.
+Play Store additionally needs the $25 developer account and a private
+upload keystore (not spent/committed).
 
 ## License
 

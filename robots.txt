@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://alien-season.vercel.app/sitemap.xml

@@ -14,6 +14,7 @@ vm.runInContext(fs.readFileSync(__dirname+"/../js/mls.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/mls-ui.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/realism.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/v6.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/monetize.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -259,3 +260,15 @@ const unpriced6=run(`Object.keys(ACTIONS).filter(k=>!ENERGY_COSTS[k])`);
 if(unpriced6.length)throw new Error("unpriced v6 actions: "+unpriced6.join(","));
 
 console.log("SIM_TEST_OK");
+
+// v6.1 monetization honesty: no config = no grants, landing renders, ads refuse
+const moncheck=run(`(()=>{const before=JSON.stringify(prefs.entitlements||{});
+  let adResult="pending";window.AlienAds.showRewarded(ok=>adResult=ok);
+  const html=landingHTML();
+  return JSON.stringify({landing:html.includes("waitlist")&&html.includes("Premium Pass")&&html.includes("Coming soon"),
+    share:html.includes("Share game"),adRefused:adResult===false,
+    noGrant:JSON.stringify(prefs.entitlements||{})===before,
+    prices:html.includes("$4.99")&&html.includes("$9.99")})})()`);
+console.log("monetize:",moncheck);const mon=JSON.parse(moncheck);
+if(!mon.landing||!mon.share||!mon.adRefused||!mon.noGrant||!mon.prices)
+  throw new Error("monetization honesty/landing failed");
