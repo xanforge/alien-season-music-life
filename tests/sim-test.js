@@ -11,6 +11,7 @@ vm.runInContext(fs.readFileSync(__dirname+"/../js/game.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/expansion.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/systems.js","utf8"),sandbox);
 vm.runInContext(fs.readFileSync(__dirname+"/../js/mls.js","utf8"),sandbox);
+vm.runInContext(fs.readFileSync(__dirname+"/../js/realism.js","utf8"),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
 run(`S=newLife({name:"Test",stage:"TESTER",town:"Warri, Nigeria",genre:"Afrobeats",trait:"voice",difficulty:"normal"});log("born");save();`);
 let releases=0;
@@ -145,4 +146,23 @@ for(const t of["Bedroom","Rising","Buzzing","Established","Superstar","Iconic"])
 if(rObj.freshTiers.Iconic<2||rObj.freshTiers.Bedroom<50)throw new Error("tier pyramid wrong");
 if(rObj.topped<250||rObj.keptBond!==77)throw new Error("roster top-up migration failed");
 if(rObj.genreFilterOk<3)throw new Error("genre filter pool too small");
+// v5 realism: rates, recoupment, tour P&L, relationships/drama
+const realcheck=run(`(()=>{S.alive=true;S.age=28;S.town="Warri, Nigeria";S.fame=8;S.fans=20000;S.cash+=500000;S.label=null;
+  const lowRate=blendedStreamRate();const low=streamingEconomics(1000000,{preview:true});
+  S.fame=85;const highRate=blendedStreamRate();const high=streamingEconomics(1000000,{preview:true});
+  signLabel(2);const recoupBefore=REAL().recoup;const signed=streamingEconomics(1000000);
+  const gig=liveShow("gig");startTour(false);let legs=0;while(REAL().tour&&legs<20){tourWeekly();legs++}
+  S.partner="Test Love";if(!partnerPerson())addPerson("Test Love","Partner");
+  const relBefore=relationshipScore();ACTIONS.partnerTime.fn();const relAfter=relationshipScore();
+  dramaEvent(true);const drama=REAL().drama;const htmlOk=economicsHTML().includes("per 1,000")&&relationshipsHTML().includes("Relationships")&&tourHTML().includes("Touring reality");
+  return JSON.stringify({lowRate,highRate,lowGross:Math.round(low.gross),highGross:Math.round(high.gross),
+   recoupBefore,recoupAfter:REAL().recoup,signedNet:Math.round(signed.net),gigNet:gig.net,legs,
+   tourHistory:REAL().tourHistory.length,relBefore,relAfter,drama,htmlOk,payable:Math.round(REAL().payable)})})()`);
+console.log("realism:",realcheck);const r5=JSON.parse(realcheck);
+if(!(r5.lowRate<.002&&r5.highRate>r5.lowRate*1.8))throw new Error("audience-mix rates wrong");
+if(r5.lowGross>=3500)throw new Error("Nigeria-heavy million streams should pay under global Spotify-only math");
+if(r5.recoupBefore<=0||r5.recoupAfter>=r5.recoupBefore)throw new Error("recoupment not applied");
+if(r5.legs<5||r5.tourHistory<1)throw new Error("tour legs/history failed");
+if(r5.relAfter<=r5.relBefore)throw new Error("partner time did not improve relationship");
+if(!r5.htmlOk||r5.drama<1)throw new Error("realism UI/drama missing");
 console.log("SIM_TEST_OK");

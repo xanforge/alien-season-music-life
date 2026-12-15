@@ -91,12 +91,12 @@ function hireRole(role,label,salary,minFame){const x=X();
 Object.assign(ACTIONS,{
  mixtape:{tab:"music",icon:"📼",name:"Drop a mixtape",desc:"Free project: street buzz, smaller streams.",min:12,cost:()=>300,fn(){const x=X();x.mixtapes++;
    const streams=Math.round((S.fans*.5+ri(1000,30000))*rnd(.5,1.6)*eraBonus());const title=randomTitle()+" (Mixtape)";
-   S.songs.unshift({title,type:"mixtape",age:S.age,year:S.year,quality:Math.round(recordQuality()),streams,chart:0,earned:Math.round(streams*.001),genre:S.genre,collab:""});
-   S.cash+=Math.round(streams*.001);const n=Math.round(streams*.02);gainFans(n*X().modFanMult);S.fame=clamp(S.fame+rnd(.5,2));
+   S.songs.unshift({title,type:"mixtape",age:S.age,year:S.year,quality:Math.round(recordQuality()),streams,chart:0,earned:Math.round(window.streamingEconomics?streamingEconomics(streams).net:streams*.001),genre:S.genre,collab:""});
+   const n=Math.round(streams*.02);gainFans(n*X().modFanMult);S.fame=clamp(S.fame+rnd(.5,2));
    log("📼 Mixtape '"+title+"': "+fmtN(streams)+" streams, +"+fmtN(n)+" fans. Streets approve.");addComment(pick(FAN_LINES))}},
  deluxe:{tab:"music",icon:"💎",name:"Deluxe / remix",desc:"Repackage your biggest record for a second wave.",min:13,need:()=>catalogueSize()>=1,cost:()=>1200+S.fame*80,fn(){
    const all=[...S.songs,...S.albums].sort((a,b)=>b.streams-a.streams);const top=all[0];
-   const extra=Math.round(top.streams*rnd(.12,.4)*eraBonus());top.streams+=extra;const earn=Math.round(extra*.003);S.cash+=earn;
+   const extra=Math.round(top.streams*rnd(.12,.4)*eraBonus());top.streams+=extra;const earn=Math.round(window.streamingEconomics?streamingEconomics(extra).net:extra*.003);
    gainFans(Math.round(extra*.008));log("💎 Deluxe wave for '"+top.title+"': +"+fmtN(extra)+" streams, +"+fmt$(earn)+".")}},
  ghostwrite:{tab:"music",icon:"👻",name:"Ghostwrite",desc:"Write for another artist. Secret money, secret credit.",min:15,need:()=>S.skills.writing>=25,fn(){const x=X();x.ghost++;
    const payAmt=Math.round((800+S.skills.writing*90)*rnd(.7,1.7));S.cash+=payAmt;S.skills.writing=clamp(S.skills.writing+rnd(1,3));
@@ -196,7 +196,7 @@ Object.assign(ACTIONS,{
    else log("🖼️ Digital drop sold out: +"+fmt$(m)+".")}},
  streamFarm:{tab:"music",icon:"🤖",name:"Stream farm (risky)",desc:"Fake streams. Fast numbers, ban/prison risk.",min:16,need:()=>catalogueSize()>=1,cost:()=>3000,fn(){const x=X();x.streamFarm++;
    const all=[...S.songs,...S.albums].sort((a,b)=>b.streams-a.streams);const fake=Math.round(ri(200000,2000000)*(1+S.fame/50));
-   all[0].streams+=fake;const m=Math.round(fake*.003);S.cash+=m;x.scandalRisk+=4;
+   all[0].streams+=fake;const m=0;x.scandalRisk+=6;setTimeout(()=>{if(S&&S.alive){const claw=Math.round(fake*.004);S.cash-=claw;if(S.cash<0){S.debt+=Math.abs(S.cash);S.cash=0}log("🚨 Stream farm detected: fake streams removed, royalties clawed back "+fmt$(claw)+", playlisting frozen.")}},10);
    log("🤖 Stream farm pumped '"+all[0].title+"' by "+fmtN(fake)+" (+ "+fmt$(m)+"). If they catch you…")}},
 });
 
@@ -277,14 +277,14 @@ function awardSpeech(kind){if(kind==="humble"){S.stats.happiness=clamp(S.stats.h
  else{S.fame=clamp(S.fame+2);if(Math.random()<.35)X().scandalRisk+=2}
  closeModal();save();render()}
 function labelBidding(){const x=X();x.labelBids++;
- const bids=LABELS.slice(1).map(l=>({...l,advance:Math.round(l.advance*rnd(1.2,2.2)*(1+S.fame/90)),royalty:Math.max(8,l.royalty-ri(2,6))}));
+ const bids=LABELS.slice(1).map(l=>({...l,advance:Math.round(l.advance*rnd(1.2,2.2)*(1+S.fame/90)),royalty:Math.min(55,l.royalty+ri(2,7))}));
  window._bids=bids;
  showModal("<h2>🔨 Label bidding war</h2><p>Your buzz forced better terms. Current: <b>"+(S.label?esc(S.label.name):"Independent (85%)")+"</b>.</p>"+
- bids.map((l,i)=>"<button class='choice' onclick='acceptBid("+i+")'><b>"+l.name+"</b><small>Advance "+fmt$(l.advance)+" · Label takes "+l.royalty+"% · "+l.years+" years</small></button>").join("")+
+ bids.map((l,i)=>"<button class='choice' onclick='acceptBid("+i+")'><b>"+l.name+"</b><small>Advance "+fmt$(l.advance)+" · You get "+l.royalty+"% artist royalty · "+l.years+" years</small></button>").join("")+
  "<button class='choice' onclick='cancelMenu()'><b>Walk away</b><small>Refund action, keep freedom</small></button>")}
-function acceptBid(i){const l=window._bids[i];S.flags.everSigned=true;S.label={name:l.name,advance:l.advance,royalty:l.royalty,years:l.years};
+function acceptBid(i){const l=window._bids[i];S.flags.everSigned=true;S.label={name:l.name,advance:l.advance,royalty:l.royalty,years:l.years,deal:l.deal,threeSixty:l.threeSixty};if(window.REAL)REAL().recoup=Math.round(l.advance*1.65);
  S.labelYearsLeft=l.years;S.independent=false;S.cash+=l.advance;S.fame=clamp(S.fame+3);
- log("🔨 Bidding war won by "+l.name+": advance "+fmt$(l.advance)+", label takes "+l.royalty+"% for "+l.years+" years.");
+ log("🔨 Bidding war won by "+l.name+": advance "+fmt$(l.advance)+", you get "+l.royalty+"% artist royalty for "+l.years+" years.");
  closeModal();confetti();checkProgress();save();render()}
 function worldTourMenu(){window._cities=CITIES;
  showModal("<h2>🌍 World tour map</h2><p>Pick up to 6 cities. Cost scales with distance & fame; stamps are forever. Setlist boost ×"+X().tourBoost.toFixed(2)+".</p>"+

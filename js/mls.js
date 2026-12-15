@@ -403,11 +403,11 @@ function weeklyCatalogue(){
     const wk=Math.round((r.streams*.012+rnd(0,400)+S.fame*22)*decay*rnd(.6,1.5));
     if(wk<=0)return;
     r.streams+=wk;streams+=wk;
-    const earn=Math.round(wk*.0035*(S.label?(100-S.label.royalty)/100:.85));
+    const econ=window.streamingEconomics?streamingEconomics(wk):{net:wk*.0035*.85,gross:wk*.0035};const earn=Math.round(econ.net);
     r.earned=(r.earned||0)+earn;revenue+=earn;
     if(wk>topStreams){topStreams=wk;top=r}
   });
-  return{streams,revenue,top,topStreams};
+  return{streams,revenue:0,payable:revenue,top,topStreams,rate:window.blendedStreamRate?blendedStreamRate():.0035};
 }
 function rosterWeeklyTick(){
   const m=MLS();
@@ -496,7 +496,7 @@ function nextWeek(silent){
   rosterWeeklyTick();
   m.weekIndex++;
   const review={week:m.week,year:S.year,month:MONTH_NAMES[monthOfWeek(m.week)],
-    revenue:cat.revenue,streams:cat.streams,newFans:S.fans-before.fans,totalFans:S.fans,
+    revenue:cat.payable||cat.revenue,streams:cat.streams,newFans:S.fans-before.fans,totalFans:S.fans,
     listeners:S.monthlyListeners,buzz:m.buzz,buzzDelta:m.buzz-before.buzz,
     topTitle:cat.top?cat.top.title:null,topStreams:cat.topStreams,
     events:m.news.slice(0,3).map(n=>n.txt)};
@@ -546,10 +546,11 @@ function showWeekReview(r,yearEnd){
 }
 function reviewPageHTML(r,page){
   if(page===0){
-    return "<div class='revenue-card'><div><small>TOTAL REVENUE THIS WEEK</small><b>"+fmt$(r.revenue)+"</b></div><span style='font-size:44px'>💸</span></div>"+
+    return "<div class='revenue-card'><div><small>NET ROYALTIES PAYABLE THIS WEEK</small><b>"+fmt$(r.revenue)+"</b></div><span style='font-size:44px'>💸</span></div>"+
     "<div class='review-grid'>"+
     "<div class='review-kpi'><small>🎧 Streams</small><b>"+fmtN(r.streams)+"</b><span>this week</span></div>"+
     "<div class='review-kpi'><small>👥 New fans</small><b>"+(r.newFans>=0?"+":"")+fmtN(r.newFans)+"</b><span>"+fmtN(r.totalFans)+" total</span></div>"+
+    "<div class='review-kpi'><small>💸 Blended rate</small><b style='font-size:20px'>$"+((r.rate||0)*1000).toFixed(2)+"/1K</b><span>payable balance "+fmt$(r.payable||0)+" · paid on cycle</span></div>"+
     "<div class='review-kpi'><small>🌐 Listeners</small><b>"+fmtN(r.listeners)+"</b><span>monthly reach</span></div>"+
     "<div class='review-kpi'><small>🔥 Buzz change</small><b>"+(r.buzzDelta>=0?"+":"")+r.buzzDelta+"</b><span>buzz now "+r.buzz+"/100</span></div></div>"+
     (r.unread?"<button class='mail-item unread' onclick='openInbox()'><span class='m-icon'>🔔</span><span><b>"+r.unread+" unread mail</b><small>Offers, playlists, fan mail — check your inbox.</small></span><span class='m-when'>›</span></button>":"");
@@ -794,9 +795,9 @@ function worldPanelHTML(key){
   switch(key){
     case "touring":return panelHTML("Touring","Live money",
       "<section class='card'><div class='kv'><div><small>Tours</small><strong>"+S.tours+"</strong></div><div><small>Shows</small><strong>"+S.shows+"</strong></div><div><small>Stamps</small><strong>"+x.tourStamps.length+"/16</strong></div><div><small>Fame</small><strong>"+Math.round(S.fame)+"</strong></div></div>"+
-      actionCards(["gig","tour","worldTour","festival","setlist"])+"</section>");
+      tourHTML()+"</section>");
     case "label":return panelHTML("Label","Deals & freedom",
-      "<section class='card'><p class='fine' style='text-align:left'>"+(S.label?"Signed to <b>"+esc(S.label.name)+"</b> · label takes "+S.label.royalty+"% · "+S.labelYearsLeft+" year(s) left.":"Independent: you keep <b>85%</b> of royalties, no advance, full freedom.")+"</p>"+
+      "<section class='card'><p class='fine' style='text-align:left'>"+(S.label?"Signed to <b>"+esc(S.label.name)+"</b> · you get "+S.label.royalty+"% artist royalty · recoupment left "+fmt$(window.REAL?REAL().recoup:0)+" · "+S.labelYearsLeft+" year(s) left.":"Independent: distributor keeps 15% of master; you keep publishing writer share. No advance, full freedom.")+"</p>"+
       "<div class='actions'><button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>Free to view</em></button>"+
       (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait.</span><em>Free</em></button>":"")+
       "</div>"+actionCards(["labelBidding","labelEmpire"])+"</section>");
@@ -831,7 +832,7 @@ function worldPanelHTML(key){
       "<section class='card'><div class='kv'><div><small>Movies</small><strong>"+x.movies+"</strong></div><div><small>Voice roles</small><strong>"+x.voiceRoles+"</strong></div><div><small>TV</small><strong>"+x.tv+"</strong></div><div><small>Biopic</small><strong>"+(x.biopic?"Done":"—")+"</strong></div></div>"+
       actionCards(["movieRole","voiceAct","biopic","syncDeal"])+"</section>");
     case "socialcal":return panelHTML("Social Calendar","People & parties",
-      "<section class='card'>"+actionCards(["mansionParty","charityGala","fanCult","fanWar","religion","election"])+familyTreeHTML()+"</section>");
+      "<section class='card'>"+relationshipsHTML()+actionCards(["mansionParty","charityGala","fanCult","fanWar","religion","election"])+familyTreeHTML()+"</section>");
     case "invest":return panelHTML("Investments","Ownership",
       "<section class='card'><div class='kv'><div><small>Cash</small><strong>"+fmt$(S.cash)+"</strong></div><div><small>Investments</small><strong>"+fmt$(S.investments)+"</strong></div><div><small>Crypto</small><strong>"+fmt$(x.crypto*x.cryptoPrice)+"</strong></div><div><small>Net worth</small><strong>"+fmt$(netWorth())+"</strong></div></div>"+
       actionCards(["invest","crypto","nftDrop","business","studio"])+"</section>");
@@ -847,7 +848,7 @@ function worldPanelHTML(key){
     case "analytics":return panelHTML("Analytics","Numbers that matter",
       "<section class='card'><div class='kv'><div><small>Monthly listeners</small><strong>"+fmtN(S.monthlyListeners)+"</strong></div><div><small>Followers</small><strong>"+fmtN(S.followers)+"</strong></div><div><small>Buzz</small><strong>"+MLS().buzz+"/100</strong></div><div><small>Fan score</small><strong>"+fanScore()+"</strong></div></div>"+
       (S.history.length>2?"<canvas class='chart' id='histChart' width='800' height='300'></canvas><p class='fine'>Fans (gold) & net worth (violet)</p>":"<p class='fine'>History chart appears after a few years.</p>")+
-      commentsHTML()+"</section>");
+      economicsHTML()+commentsHTML()+"</section>");
     case "records":return panelHTML("Records","Legacy & honours",
       "<section class='card'><h3>🎯 Quests · "+Object.keys(S.questsDone).length+"/"+QUESTS.length+"</h3>"+questsHTML()+
       "<h4>🏅 Achievements · "+Object.keys(S.achievements).length+"/"+ACHIEVEMENTS.length+"</h4>"+achievementsHTML()+"</section>"+leaderboardHTML());
@@ -1021,8 +1022,7 @@ release=function(type,opts){
     if(rec){
       const boost={Bedroom:.08,Rising:.16,Buzzing:.30,Established:.55,Superstar:.95,Iconic:1.6}[pf.tier]||.2;
       const extraStreams=Math.round(rec.streams*boost);
-      const royalty=S.label?(100-S.label.royalty)/100:.85;
-      const extraEarn=Math.round(extraStreams*.0035*royalty);
+      const extraEarn=Math.round(window.streamingEconomics?streamingEconomics(extraStreams).net:extraStreams*.0035*.85);
       const origEarn=rec.earned;
       const net=Math.round((origEarn+extraEarn)*(1-pf.split/100));
       S.cash+=net-origEarn;

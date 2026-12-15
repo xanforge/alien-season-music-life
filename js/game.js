@@ -12,7 +12,7 @@ const SLOT_KEYS=[SAVE_KEY,"alien-season-save-v2-slot2","alien-season-save-v2-slo
 const AVATARS=["🎙️","👑","🌟","🎧","🔥","🦋","👽","🎸","💎","🌙"];
 const TOWNS=["Warri, Nigeria","Lagos, Nigeria","Accra, Ghana","London, UK","Toronto, Canada","Atlanta, USA","Kingston, Jamaica","Johannesburg, South Africa"];
 const GENRES=["Afrobeats","Hip-Hop","Pop","R&B","Rock","Electronic","Amapiano","Indie"];
-const LABELS=[{name:"Basement Tapes",advance:2000,royalty:35,years:2},{name:"Nova Sound",advance:25000,royalty:22,years:3},{name:"Goldline Records",advance:150000,royalty:16,years:4},{name:"Empire Audio",advance:600000,royalty:12,years:5}];
+const LABELS=[{name:"Basement Tapes",deal:"50/50 indie profit split",advance:10000,royalty:50,years:2},{name:"Nova Sound",deal:"Mid-level label",advance:75000,royalty:22,years:3},{name:"Goldline Records",deal:"Major label",advance:300000,royalty:18,years:4},{name:"Empire Audio",deal:"Major 360 deal",advance:750000,royalty:15,years:5,threeSixty:15}];
 const RIVAL_NAMES=["KAIRO","Luna Vale","DJ Meridian","Sade Bloom","Young Comet","NOVA REY","Tobi Gold","Vex Monroe","Amara Sky","Rico Static"];
 const SONG_A=["Midnight","Golden","Electric","Broken","Lagos","Neon","Paper","Velvet","Savage","Lonely","Crystal","Burning","Silent","Wild","Fever","Diamond"];
 const SONG_B=["Season","Heart","Lights","Dreams","Rain","Kings","Angels","Static","Paradise","Echoes","Fire","Mirror","Runaway","Prayers","Gravity","Summer"];
@@ -264,11 +264,10 @@ function release(type,opts={}){
   const base=(S.fans*.35+S.followers*.12+Math.pow(S.fame,2.1)*90+ri(200,4000))*(q/55)*(type==="album"?2.6:1)*reach;
   const streams=Math.max(300,Math.round(base*rnd(.5,1.9)));
   const chart=q>82&&streams>2e6?ri(1,5):q>70&&streams>6e5?ri(3,20):q>58&&streams>1.5e5?ri(15,60):q>45?ri(55,100):0;
-  const royaltyRate=S.label?(100-S.label.royalty)/100:.85;
-  const earned=Math.round(streams*.0035*royaltyRate*traitMult("money"));
-  S.cash+=earned;
+  const econ=window.streamingEconomics?streamingEconomics(streams):{gross:streams*.0035,net:streams*.0035*.85,rate:.0035,recouped:0};
+  const earned=Math.round(econ.net*traitMult("money"));
   const collabName=opts.collab?opts.collab.split(":").slice(1).join(":"):"";
-  const rec={title,type,age:S.age,year:S.year,quality:Math.round(q),streams,chart,earned,genre:S.genre,collab:collabName};
+  const rec={title,type,age:S.age,year:S.year,quality:Math.round(q),streams,chart,earned,gross:Math.round(econ.gross),rate:econ.rate,genre:S.genre,collab:collabName};
   (type==="album"?S.albums:S.songs).unshift(rec);
   S.lastReleaseAge=S.age;
   const newFans=Math.round(streams*rnd(.003,.018));gainFans(newFans);
@@ -276,11 +275,11 @@ function release(type,opts={}){
   if(streams>=10e6){S.certifications++;log("💎 DIAMOND! '"+title+"' passed 10M streams.")}
   else if(streams>=2e6){S.certifications++;log("🏆 PLATINUM! '"+title+"' passed 2M streams.")}
   else if(streams>=5e5){S.certifications++;log("🥇 GOLD! '"+title+"' passed 500K streams.")}
-  log("Released "+type+" '"+title+"'"+(collabName?" ft. "+collabName:"")+" (quality "+Math.round(q)+") — "+fmtN(streams)+" streams"+(chart?", chart #"+chart:"")+", earned "+fmt$(earned)+".");
+  log("Released "+type+" '"+title+"'"+(collabName?" ft. "+collabName:"")+" (quality "+Math.round(q)+") — "+fmtN(streams)+" streams"+(chart?", chart #"+chart:"")+", gross "+fmt$(econ.gross)+" at $"+(econ.rate*1000).toFixed(2)+"/1K, net payable "+fmt$(earned)+(econ.recouped?" after "+fmt$(econ.recouped)+" recouped":"")+" (paid on royalty cycle).");
   if(chart===1){S.awards++;log("👑 NUMBER ONE! '"+title+"' topped the chart.")}
   jingle(chart&&chart<=10?[659,880,1175,1568]:[659,880]);buzz(28);if(chart&&chart<=10)confetti();
   track("release",{type,chart});checkProgress();save();render();
-  showModal("<h2>"+(type==="album"?"💿":"🎵")+" "+esc(title)+"</h2><p>Quality <b>"+Math.round(q)+"/100</b> · "+fmtN(streams)+" streams"+(collabName?" · ft. "+esc(collabName):"")+(chart?" · Chart peak <b>#"+chart+"</b>":" · Did not chart")+"<br>Earned <b>"+fmt$(earned)+"</b> · +"+fmtN(newFans)+" fans"+(S.genre===S.trend?"<br>🔥 Your genre is trending this year — bonus applied.":"")+"</p><button class='primary big' onclick='closeModal()'>Keep building</button>");
+  showModal("<h2>"+(type==="album"?"💿":"🎵")+" "+esc(title)+"</h2><p>Quality <b>"+Math.round(q)+"/100</b> · "+fmtN(streams)+" streams"+(collabName?" · ft. "+esc(collabName):"")+(chart?" · Chart peak <b>#"+chart+"</b>":" · Did not chart")+"<br>Gross <b>"+fmt$(econ.gross)+"</b> · net payable <b>"+fmt$(earned)+"</b> at $"+(econ.rate*1000).toFixed(2)+"/1K streams · +"+fmtN(newFans)+" fans"+(S.genre===S.trend?"<br>🔥 Your genre is trending this year — bonus applied.":"")+"</p><button class='primary big' onclick='closeModal()'>Keep building</button>");
 }
 function promo(){
   if(S.age<12){toast("Promo unlocks at 12");return}
@@ -293,20 +292,20 @@ function promo(){
 }
 function labelOffers(){
   const eligible=LABELS.filter((l,i)=>S.fame>=[3,18,40,65][i]||skillAvg()>=[25,45,65,80][i]);
-  if(!eligible.length){showModal("<h2>📄 No offers yet</h2><p>Labels notice fame and craft. Grow skills to 25+ or fame to 3+, release music, post content, play gigs — then check again. Staying independent keeps 85% of royalties.</p><button class='primary big' onclick='closeModal()'>Back to work</button>");return}
+  if(!eligible.length){showModal("<h2>📄 No offers yet</h2><p>Labels notice fame and craft. Grow skills to 25+ or fame to 3+, release music, post content, play gigs — then check again. Independent: distributor keeps 15% of master; you keep your publishing writer share.</p><button class='primary big' onclick='closeModal()'>Back to work</button>");return}
   const html=eligible.map((l,i)=>"<button class='choice' onclick='signLabel("+LABELS.indexOf(l)+")'><b>"+l.name+"</b><small>Advance "+fmt$(l.advance)+" · Label takes "+l.royalty+"% of royalties · "+l.years+"-year deal</small></button>").join("");
-  showModal("<h2>📄 Label offers</h2><p>Advances are real money now; royalty cuts are real money later. Independent = 85% royalties, no advance, full freedom.</p>"+html+"<button class='choice' onclick='closeModal()'><b>Stay independent</b><small>Keep 85% royalties</small></button>");
+  showModal("<h2>📄 Label offers</h2><p>Advances are loans against your royalty share: recording, marketing and the advance recoup before master royalties pay. Independent = 85% of master + publishing, no advance, full freedom.</p>"+html+"<button class='choice' onclick='closeModal()'><b>Stay independent</b><small>85% master + publishing</small></button>");
 }
 function signLabel(i){
-  const l=LABELS[i];S.flags.everSigned=true;S.label={...l};S.labelYearsLeft=l.years;S.independent=false;S.cash+=l.advance;
+  const l=LABELS[i];S.flags.everSigned=true;S.label={...l};S.labelYearsLeft=l.years;S.independent=false;S.cash+=l.advance;if(window.REAL){REAL().recoup=Math.round(l.advance*1.65)}
   S.fame=clamp(S.fame+3);gainFans(ri(1000,8000)+S.fame*100);
-  log("Signed with "+l.name+"! Advance "+fmt$(l.advance)+", label takes "+l.royalty+"% for "+l.years+" years.");
+  log("Signed with "+l.name+"! Advance "+fmt$(l.advance)+", you get "+l.royalty+"% artist royalty for "+l.years+" years.");
   closeModal();beep(990);save();render();
 }
 function leaveLabel(){
   if(!S.label)return;
-  const buyout=S.labelYearsLeft*20000;
-  showModal("<h2>Leave "+esc(S.label.name)+"?</h2><p>"+S.labelYearsLeft+" year(s) left. Buyout: <b>"+fmt$(buyout)+"</b>. Or wait it out.</p><button class='choice' onclick='confirmLeave("+buyout+")'><b>Buy out contract</b><small>Pay "+fmt$(buyout)+", go independent (85% royalties)</small></button><button class='choice' onclick='closeModal()'><b>Stay</b><small>Honour the deal</small></button>");
+  const buyout=Math.round((window.REAL?REAL().recoup:0)+S.labelYearsLeft*15000);
+  showModal("<h2>Leave "+esc(S.label.name)+"?</h2><p>"+S.labelYearsLeft+" year(s) left. Buyout: <b>"+fmt$(buyout)+"</b>. Or wait it out.</p><button class='choice' onclick='confirmLeave("+buyout+")'><b>Buy out contract</b><small>Pay "+fmt$(buyout)+", go independent (85% master + publishing)</small></button><button class='choice' onclick='closeModal()'><b>Stay</b><small>Honour the deal</small></button>");
 }
 function confirmLeave(buyout){if(!pay(buyout))return;log("Bought out of "+S.label.name+". Independent again.");S.label=null;S.labelYearsLeft=0;S.independent=true;closeModal();save();render()}
 
@@ -345,13 +344,13 @@ function ageUp(){
   let income=0;
   if(S.salary)income+=S.salary;
   const catalogue=[...S.songs,...S.albums];
-  const royalties=Math.round(catalogue.reduce((a,r)=>a+r.streams*.0006,0)*(S.label?(100-S.label.royalty)/100:.85));
+  const royalties=window.catalogueRoyaltyYear?catalogueRoyaltyYear(catalogue):0;
   income+=royalties;
   const fanClubIncome=S.fanClub?Math.round(S.fans*rnd(.25,.6)):0;
   income+=fanClubIncome;
   const invReturn=S.investments?Math.round(S.investments*rnd(-.12,.18)):0;
   S.investments=Math.max(0,S.investments+invReturn);
-  let bills=S.age<18?0:Math.round((S.difficulty==="hard"?12000:S.difficulty==="chill"?5000:8000)+S.kids*3500+(S.married?3000:0)+S.assets.length*1200);
+  let bills=window.livingCostsYear?livingCostsYear():8000;
   S.cash+=income-bills;
   if(S.cash<0){S.debt+=Math.abs(S.cash);S.cash=0;st.happiness=clamp(st.happiness-6);log("Bills outran income. Debt: "+fmt$(S.debt)+".")}
   else if(S.debt>0){const paydown=Math.min(S.debt,Math.round(S.cash*.3));S.cash-=paydown;S.debt-=paydown}
@@ -449,7 +448,7 @@ function render(){
       "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Release single</b><span>Name it, promo budget, collabs.</span><em>"+fmt$(600)+" · ⚡18 · age 12+</em></button>"+
       "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Release album</b><span>Bigger streams, bigger legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · ⚡35 · 1/year</em></button>"+
       "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads, stunts.</span><em>"+fmt$(500+S.fame*120)+" · ⚡12</em></button>"+
-      "<button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>"+(S.label?esc(S.label.name)+" · "+S.labelYearsLeft+"y left":"Independent · 85% royalties")+"</em></button>"+
+      "<button class='action' onclick='labelOffers()'><b>📄 Label offers</b><span>Advances vs royalty cuts.</span><em>"+(S.label?esc(S.label.name)+" · "+S.labelYearsLeft+"y left":"Independent · 85% master master + publishing")+"</em></button>"+
       (S.label?"<button class='action' onclick='leaveLabel()'><b>🚪 Leave label</b><span>Buy out or wait out the deal.</span><em>Free</em></button>":"")+
       "</div><h4>Train craft</h4>"+actionsFor("music")+"</section>"+
       "<section class='card'><h3>💿 Discography</h3>"+(disco.length?"<ul class='list'>"+disco.map(r=>"<li><div><b>"+esc(r.title)+"</b>"+(r.collab?" <small style='display:inline'>ft. "+esc(r.collab)+"</small>":"")+" <span class='badge'>"+r.type+"</span>"+(r.streams>=10e6?" <span class='badge plat'>💎 Diamond</span>":r.streams>=2e6?" <span class='badge plat'>🏆 Platinum</span>":r.streams>=5e5?" <span class='badge'>🥇 Gold</span>":"")+"<small>"+r.year+" · quality "+r.quality+" · "+fmtN(r.streams)+" streams · earned "+fmt$(r.earned)+"</small></div>"+(r.chart?"<span class='badge'>#"+r.chart+"</span>":"")+"</li>").join("")+"</ul>":"<p class='fine'>No releases yet. Train, then drop your first single at 12+.</p>")+"</section>";
