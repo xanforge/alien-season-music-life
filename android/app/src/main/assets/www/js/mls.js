@@ -12,7 +12,7 @@ const MONTHS=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV",
 const MONTH_NAMES=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 const ORIGINS=[
- {id:"street",icon:"🧢",name:"Street Hustle",desc:"High talent, $0 cash. Earned, never handed.",reward:"+Skills"},
+ {id:"street",icon:"🧢",name:"Street Hustle",desc:"High talent, $0 cash. First single is quest-funded. Earned, never handed.",reward:"+Skills"},
  {id:"silver",icon:"🥄",name:"Silver Spoon",desc:"$5,000 cash, low buzz. Comfort is the trap.",reward:"+$5,000"},
  {id:"viral",icon:"📱",name:"Viral Kid",desc:"+2,000 fans, low skill. The clip came first.",reward:"+2K Fans"},
  {id:"prodigy",icon:"🎹",name:"Prodigy",desc:"Balanced stats. The gift is real, so is the pressure.",reward:"Balanced"},
@@ -271,8 +271,8 @@ ACHIEVEMENTS.push(
 );
 QUESTS.push(
  {id:"qFeature",icon:"🤝",name:"Get a feature",desc:"Secure a feature from the roster",goal:1,prog:()=>MLS().featuresDone,reward:2500,rewardTxt:"$2,500"},
- {id:"qTier",icon:"🌱",name:"Leave the bedroom",desc:"Reach Buzzing tier",goal:1,prog:()=>TIERS.indexOf(tierFor(S.fame,S.fans))>=2?1:0,reward:5000,rewardTxt:"$5,000"},
- {id:"qWeeks",icon:"🗓️",name:"52-week grind",desc:"Live 52 weeks",goal:52,prog:()=>MLS().weekIndex,reward:4000,rewardTxt:"$4,000"},
+ {id:"qTier",icon:"🌱",name:"Leave the bedroom",desc:"Reach Buzzing tier",goal:1,prog:()=>TIERS.indexOf(tierFor(S.fame,S.fans))>=2?1:0,reward:3000,rewardTxt:"$3,000"},
+ {id:"qWeeks",icon:"🗓️",name:"52-week grind",desc:"Live 52 weeks",goal:52,prog:()=>MLS().weekIndex,reward:2000,rewardTxt:"$2,000"},
 );
 
 /* ---------- Energy: 100 pool, every action priced differently ---------- */
@@ -289,7 +289,11 @@ const ENERGY_COSTS={
 const RELEASE_ENERGY={single:18,album:35},PROMO_ENERGY=12,HANGOUT_ENERGY=6;
 function syncEnergy(){const m=MLS();
   if(typeof S.energy!=="number")S.energy=m.energy;
-  if(S.energy<=6&&m.energy>S.energy+6)S.energy=m.energy; /* old-save migration */
+  /* One-time old-save migration only, gated on the persisted flag:
+     spending down to <=6 must never refill from the mirrored pool. */
+  S.flags=S.flags||{};
+  if(!S.flags.energyMigrated&&S.energy<=6&&m.energy>S.energy+6)S.energy=m.energy;
+  S.flags.energyMigrated=true;
   S.energy=clamp(Math.round(S.energy),0,maxEnergy());m.energy=S.energy;return S.energy}
 /* ---------- Feature system ---------- */
 ACTIONS.featureRoster={tab:"music",icon:"🤝",name:"Request a feature",desc:"264 fictional artists, 32 genres, Bedroom → Iconic. Fee + royalty split.",min:13,
@@ -396,13 +400,25 @@ function maybeFeatureRequest(){
 
 /* ---------- Weekly loop ---------- */
 function weeklyCatalogue(){
+  /* v6.2.1: the tail is a decaying slice of the DEBUT spike, never a %
+     of lifetime streams, and cumulative tail is hard-capped at 75% of
+     debut. A record can have a long life; it cannot compound forever. */
   const all=[...S.songs,...S.albums];let streams=0,revenue=0,top=null,topStreams=0;
+  const wi=(typeof weekIndexNow==="function")?weekIndexNow():0;
   all.forEach(r=>{
-    const ageYears=Math.max(0,S.year-(r.year||S.year));
-    const decay=Math.pow(.55,ageYears);
-    const wk=Math.round((r.streams*.012+rnd(0,400)+S.fame*22)*decay*rnd(.6,1.5));
+    if(typeof r.initStreams!=="number")r.initStreams=Math.max(300,Math.round((r.streams||0)*.35));
+    if(typeof r.tailStreams!=="number")r.tailStreams=0;
+    if(typeof r.releaseWeek!=="number")r.releaseWeek=Math.max(0,wi-Math.max(0,S.year-(r.year||S.year))*52);
+    const ageWeeks=Math.max(0,wi-r.releaseWeek);
+    const tailCap=Math.round(r.initStreams*.75);
+    const tailLeft=Math.max(0,tailCap-r.tailStreams);
+    if(tailLeft<=0)return;
+    const decay=Math.pow(.94,ageWeeks);
+    const discovery=(20+S.fame*1.5)*Math.pow(.97,ageWeeks);
+    let wk=Math.round((r.initStreams*.035*decay+discovery)*rnd(.6,1.4));
+    wk=Math.min(wk,Math.round(r.initStreams*.05)+300,tailLeft);
     if(wk<=0)return;
-    r.streams+=wk;streams+=wk;
+    r.streams+=wk;r.tailStreams+=wk;streams+=wk;
     const econ=window.streamingEconomics?streamingEconomics(wk):{net:wk*.0035*.85,gross:wk*.0035};const earn=Math.round(econ.net);
     r.earned=(r.earned||0)+earn;revenue+=earn;
     if(wk>topStreams){topStreams=wk;top=r}
@@ -487,9 +503,22 @@ function nextWeek(silent){
   m.buzz=clamp(Math.round(m.buzz+(target-m.buzz)*.22+rnd(-3,3)));
   let fanDelta=0;
   if(S.age>=10){
-    fanDelta=Math.round((m.buzz-42)*Math.max(2,S.fans*.0016)+rnd(-30,120)+(cat.streams*.004));
-    if(fanDelta>0)gainFans(fanDelta);else S.fans=Math.max(0,S.fans+fanDelta);
+    /* Churn % grows with fanbase size; buzz and catalogue conversion are
+       sub-linear, so growth must be earned by releases/actions, not by
+       already being big. */
+    const sizeT=Math.min(1,Math.log10(S.fans+1)/7);
+    const churn=Math.round(S.fans*(.0012+.0048*sizeT)*rnd(.7,1.3));
+    const buzzGain=Math.max(0,m.buzz-42)*(1.5+Math.sqrt(Math.max(0,S.fans))*.03);
+    const buzzLoss=Math.max(0,42-m.buzz)*(1+Math.sqrt(Math.max(0,S.fans))*.02);
+    const streamGain=Math.sqrt(cat.streams)*rnd(.15,.45);
+    fanDelta=Math.round(buzzGain-buzzLoss+streamGain+rnd(-20,60)-churn);
+    if(fanDelta>0)gainFans(fanDelta);else{S.fans=Math.max(0,S.fans+fanDelta);
+      S.followers=Math.max(0,S.followers+Math.round(fanDelta*.8))}
   }
+  /* Fame cannot long outrun the fanbase that sustains it: soft ceiling
+     ~58 at 1K fans, ~77 at 50K, ~88 at 500K, 98 only near 5M. */
+  const fameCeiling=Math.min(98,25+Math.log10(S.fans+1)*11);
+  if(S.fame>fameCeiling)S.fame=clamp(S.fame-(S.fame-fameCeiling)*.04);
   S.monthlyListeners=Math.max(0,Math.round(S.fans*rnd(.8,2.4)+cat.streams*.12));
   /* energy refill: back to full 100⚡ (125 premium) every week */
   S.energy=maxEnergy();m.energy=S.energy;
@@ -637,7 +666,7 @@ function acceptMailFeature(id){
   S.cash+=x.payload.fee;m.featuresDone++;m.featureIncome+=x.payload.fee;
   if(a){a.bond=clamp(a.bond+10);a.features++;
     if(tierFor(a.fame,a.fans)==="Iconic")m.iconicFeature=true;
-    gainFans(Math.round(a.fans*.012)+ri(100,2000));}
+    gainFans(Math.round(Math.sqrt(Math.max(0,a.fans))*rnd(6,14))+ri(100,2000));}
   S.fame=clamp(S.fame+rnd(.6,1.8));
   log("🎙️ Featured on "+(a?a.name:"a roster artist")+"'s track: +"+fmt$(x.payload.fee)+" and crossover fans.");
   closeModal();jingle([659,880,1175]);checkProgress();save();render();

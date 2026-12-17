@@ -47,7 +47,9 @@ function streamingEconomics(streams,opts={}){const r=REAL();const rate=blendedSt
  return{gross,rate,producer,masterArtist,publishing,recouped,net,payable:net}}
 function catalogueRoyaltyYear(){return 0} /* weekly catalogue is the royalty engine; no double-count */
 function livingCostsYear(){if(S.age<18)return 0;const city=/London|Toronto|Atlanta/.test(S.town)?26000:/Lagos/.test(S.town)?9000:/Accra|Johannesburg/.test(S.town)?11000:7000;
- const lifestyle=S.fame>70?90000:S.fame>45?42000:S.fame>25?18000:S.fame>10?6000:0;
+ /* Lifestyle burn scales with fame (security, staff, homes, image):
+    ~$97K/yr at fame 45, ~$230K/yr at fame 90 before assets/family. */
+ const lifestyle=(S.fame>70?90000:S.fame>45?42000:S.fame>25?18000:S.fame>10?6000:0)+Math.round(Math.pow(S.fame,2)*14);
  return Math.round(city+lifestyle+S.kids*6500+(S.married?7000:0)+S.assets.length*3500+REAL().childSupport)}
 function teamCommission(gross,kind){const t=(typeof X==="function")?X().team:{};let cut=0;
  if(t.manager)cut+=gross*.15;if(kind==="live")cut+=gross*.10; /* booking agent */
@@ -89,7 +91,7 @@ function dramaEvent(force){const r=REAL();if(S.age<14)return false;
   ["📱 Screenshot leak","A private chat screenshot is circulating. Context is missing, timelines are loud.",
    [["Post a calm statement","PR cost, protect trust",()=>{const c=Math.round(800+S.fame*90);S.cash=Math.max(0,S.cash-c);S.fame=clamp(S.fame-1);if(p)p.trust=clamp(p.trust+6);return "Statement posted ("+fmt$(c)+"). Storm cools."}],
     ["Say nothing","Free, but rumours grow",()=>{S.fame=clamp(S.fame+rnd(1,3));if(p){p.trust=clamp(p.trust-12);p.conflict=clamp(p.conflict+14)}return "Silence fed the blogs."}],
-    ["Go live and rant","Fans love it, brands don't",()=>{gainFans(Math.round(S.fans*.01+500));S.fame=clamp(S.fame+2);r.scandals++;return "Viral rant. Brand team is nervous."}]]],
+    ["Go live and rant","Fans love it, brands don't",()=>{gainFans(Math.round(Math.sqrt(Math.max(0,S.fans))*4+500));S.fame=clamp(S.fame+2);r.scandals++;return "Viral rant. Brand team is nervous."}]]],
   ["👀 Cheating rumour","Blogs link you to a roster artist after a studio photo. Your partner has seen it.",
    [["Tell the truth privately first","Trust before timeline",()=>{if(p){p.trust=clamp(p.trust+10);p.conflict=clamp(p.conflict-8)}return "Hard conversation, stronger ground."}],
     ["Deny everything publicly","Fast, risky if receipts exist",()=>{const bad=Math.random()<.35;if(p)p.trust=clamp(p.trust-(bad?28:4));if(bad)r.scandals++;return bad?"Receipts dropped. Trust took a hit.":"Denial held."}],
@@ -131,7 +133,7 @@ function liveShow(kind){const r=REAL();const baseCap=kind==="festival"?ri(8000,4
   S.fame=clamp(S.fame-2);log("🚫 Show cancelled ("+(r.vocalFatigue>70?"voice/health":"weather/logistics")+"). Sunk costs "+fmt$(loss)+", refunds handled by promoter.");return{net:-loss,sold:0}}
  S.cash+=net;S.shows++;r.vocalFatigue=clamp(r.vocalFatigue+(kind==="festival"?16:9),0,100);
  const fans=Math.round(sold*rnd(.04,.16));gainFans(fans);
- S.fame=clamp(S.fame+(sold/cap>.92?rnd(1.2,3):rnd(.2,1.2)));
+ S.fame=clamp(S.fame+(sold/cap>.92?rnd(.5,1.2):rnd(.1,.5)));
  log("🎤 "+(kind==="festival"?"Festival":"Gig")+" P&L: "+fmtN(sold)+"/"+fmtN(cap)+" sold · ticket "+fmt$(ticket)+
   " · gross "+fmt$(paidGross)+" · production/travel/crew/commissions "+fmt$(production+travel+crew+commissions)+
   " · merch net "+fmt$(merchNet)+" · <b>net "+fmt$(net)+"</b> · +"+fmtN(fans)+" fans.");
@@ -198,7 +200,7 @@ Object.assign(ACTIONS,{
  worldTour:{tab:"career",icon:"🌍",name:"World tour",desc:"10–16 cities, visas, production, settlement.",min:16,need:()=>S.fame>=25&&!REAL().tour,fn(){startTour(true)}},
  festival:{tab:"career",icon:"🎡",name:"Festival slot",desc:"Guarantee vs production/travel/crew reality.",min:16,need:()=>S.fame>=30,fn(){liveShow("festival")}},
  merch:{tab:"career",icon:"👕",name:"Merch drop",desc:"Units, price, COGS, fulfilment & platform cuts.",min:14,need:()=>S.fans>=200,cost:()=>800+S.merchLevel*700,fn(){
-   S.merchLevel++;const units=Math.round(S.fans*rnd(.004,.022)*(1+S.merchLevel*.08));
+   S.merchLevel++;const units=Math.round(Math.sqrt(Math.max(0,S.fans))*rnd(.35,1.1)*(1+S.merchLevel*.08));
    const price=ri(28,65),gross=units*price,cogs=Math.round(gross*rnd(.38,.55)),fees=Math.round(gross*.16);
    const net=gross-cogs-fees-teamCommission(gross,"merch");S.cash+=net;
    log("👕 Merch: "+fmtN(units)+" units × "+fmt$(price)+" = "+fmt$(gross)+" gross; COGS "+fmt$(cogs)+
@@ -209,7 +211,7 @@ Object.assign(ACTIONS,{
    log("🤳 Brand deal gross "+fmt$(gross)+" for posts + 90-day usage"+(Math.random()<.4?" + category exclusivity":"")+
     "; commissions out, net "+fmt$(net)+(backlash?". Fans called it a sell-out post.":"."))}},
  syncDeal:{tab:"career",icon:"🎬",name:"Pitch for sync",desc:"Master + publishing, term/territory/media splits.",min:16,need:()=>catalogueSize()>=1&&S.fame>=8,fn(){
-   if(Math.random()<.28+S.fame/260){const gross=Math.round((1200+Math.pow(S.fame,2)*55+totalStreams()*.0015)*rnd(.5,2.2));
+   if(Math.random()<.28+S.fame/260){const gross=Math.round((1200+Math.pow(S.fame,2)*55+Math.min(60000,Math.sqrt(totalStreams())*7))*rnd(.5,2.2));
     const master=gross*.5*artistMasterShare(),publishing=gross*.5*writerShare();
     const net=Math.round(master+publishing-teamCommission(gross,"sync"));S.cash+=net;
     log("🎬 Sync placed: licence gross "+fmt$(gross)+" (master + publishing, 2-year term). Your net after splits/commissions "+fmt$(net)+".")}
@@ -246,7 +248,7 @@ Object.assign(ACTIONS,{
    S.people.forEach(p=>{if(/friend|contact/.test(p.role)){p.conflict=clamp(p.conflict+rnd(2,8));p.support=clamp(p.support+rnd(0,5))}});
    S.stats.happiness=clamp(S.stats.happiness+5);log("🧱 Boundaries set. Some people called it pride; your peace called it rent.")}},
  royaltyAudit:{tab:"career",icon:"🧾",name:"Royalty audit",desc:"Check statements, recoupment & missing money.",min:16,need:()=>catalogueSize()>=1,cost:()=>1500+S.fame*40,fn(){
-   const r=REAL();const found=Math.random()<.42?Math.round(r.grossStreams*rnd(.02,.09)+ri(200,5000)):0;
+   const r=REAL();const found=Math.random()<.42?Math.min(25000,Math.round(r.grossStreams*rnd(.02,.09)+ri(200,5000))):0;
    if(found){S.cash+=found;log("🧾 Audit found "+fmt$(found)+" in under-reported royalties. Statements matter.")}
    else log("🧾 Audit clean. Payable "+fmt$(r.payable+r.publishingPayable)+", recoupment left "+fmt$(r.recoup)+".")}}});
 Object.assign(ENERGY_COSTS,{relationshipTalk:9,couplesTherapy:12,boundaries:7,royaltyAudit:11});

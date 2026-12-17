@@ -90,14 +90,14 @@ function hireRole(role,label,salary,minFame){const x=X();
  x.team[role]=1;log("Hired a "+label+" ("+fmt$(salary)+"/yr). "+(role==="manager"?"Deals get sweeter.":role==="pr"?"Scandals get softer.":role==="security"?"Safer tours & parties.":"Energy & loyalty up."))}
 Object.assign(ACTIONS,{
  mixtape:{tab:"music",icon:"📼",name:"Drop a mixtape",desc:"Free project: street buzz, smaller streams.",min:12,cost:()=>300,fn(){const x=X();x.mixtapes++;
-   const streams=Math.round((S.fans*.5+ri(1000,30000))*rnd(.5,1.6)*eraBonus());const title=randomTitle()+" (Mixtape)";
-   S.songs.unshift({title,type:"mixtape",age:S.age,year:S.year,quality:Math.round(recordQuality()),streams,chart:0,earned:Math.round(window.streamingEconomics?streamingEconomics(streams).net:streams*.001),genre:S.genre,collab:""});
-   const n=Math.round(streams*.02);gainFans(n*X().modFanMult);S.fame=clamp(S.fame+rnd(.5,2));
+   const streams=Math.round((audienceReach()*.7+ri(1000,15000))*rnd(.5,1.6)*eraBonus());const title=randomTitle()+" (Mixtape)";const mq=recordQuality();
+   S.songs.unshift({title,type:"mixtape",age:S.age,year:S.year,quality:Math.round(mq),streams,initStreams:streams,tailStreams:0,releaseWeek:weekIndexNow(),chart:0,earned:Math.round(window.streamingEconomics?streamingEconomics(streams).net:streams*.001),genre:S.genre,collab:""});
+   const n=streamsToFans(streams,mq);gainFans(n*X().modFanMult);S.fame=clamp(S.fame+rnd(.5,2));
    log("📼 Mixtape '"+title+"': "+fmtN(streams)+" streams, +"+fmtN(n)+" fans. Streets approve.");addComment(pick(FAN_LINES))}},
  deluxe:{tab:"music",icon:"💎",name:"Deluxe / remix",desc:"Repackage your biggest record for a second wave.",min:13,need:()=>catalogueSize()>=1,cost:()=>1200+S.fame*80,fn(){
    const all=[...S.songs,...S.albums].sort((a,b)=>b.streams-a.streams);const top=all[0];
-   const extra=Math.round(top.streams*rnd(.12,.4)*eraBonus());top.streams+=extra;const earn=Math.round(window.streamingEconomics?streamingEconomics(extra).net:extra*.003);
-   gainFans(Math.round(extra*.008));log("💎 Deluxe wave for '"+top.title+"': +"+fmtN(extra)+" streams, +"+fmt$(earn)+".")}},
+   const extra=Math.round((top.initStreams||Math.round(top.streams*.35))*rnd(.12,.4)*eraBonus());top.streams+=extra;const earn=Math.round(window.streamingEconomics?streamingEconomics(extra).net:extra*.003);
+   gainFans(Math.round(streamsToFans(extra,top.quality)*.5));log("💎 Deluxe wave for '"+top.title+"': +"+fmtN(extra)+" streams, +"+fmt$(earn)+".")}},
  ghostwrite:{tab:"music",icon:"👻",name:"Ghostwrite",desc:"Write for another artist. Secret money, secret credit.",min:15,need:()=>S.skills.writing>=25,fn(){const x=X();x.ghost++;
    const payAmt=Math.round((800+S.skills.writing*90)*rnd(.7,1.7));S.cash+=payAmt;S.skills.writing=clamp(S.skills.writing+rnd(1,3));
    if(Math.random()<.18){gainFans(ri(500,9000));S.fame=clamp(S.fame+1.5);log("👻 Your ghostwritten hit leaked your name — credit + "+fmt$(payAmt)+"!")}
@@ -113,7 +113,7 @@ Object.assign(ACTIONS,{
  setlist:{tab:"music",icon:"📋",name:"Setlist builder",desc:"Pick your live weapons. Boosts tours & gigs.",min:13,need:()=>catalogueSize()>=2,fn(){setlistMenu()}},
  eraShift:{tab:"music",icon:"🎭",name:"Shift era",desc:"Debut / Peak / Experimental / Comeback / Classic.",min:14,fn(){eraMenu()}},
  podcast:{tab:"career",icon:"🎙️",name:"Podcast / streaming",desc:"Weekly show: income + loyal fans.",min:15,cost:()=>X().podcast?0:1500,fn(){const x=X();x.podcast++;
-   const m=Math.round((400+S.followers*.01+S.fame*S.fame*6)*rnd(.7,1.6));S.cash+=m;gainFans(ri(200,4000)+S.fame*60);
+   const m=Math.round((400+Math.sqrt(Math.max(0,S.followers))*6+S.fame*S.fame*6)*rnd(.7,1.6));S.cash+=m;gainFans(ri(200,4000)+S.fame*60);
    log("🎙️ Podcast season "+x.podcast+": +"+fmt$(m)+". Clips everywhere.")}},
  tvShow:{tab:"career",icon:"📺",name:"TV appearance",desc:"Talk shows & reality TV. Fame spike.",min:15,need:()=>S.fame>=10,fn(){const x=X();x.tv++;
    const m=Math.round((2000+S.fame*S.fame*18)*rnd(.7,1.5));S.cash+=m;gainFans(ri(1000,20000)+S.fame*150);S.fame=clamp(S.fame+rnd(1,3));
@@ -138,11 +138,11 @@ Object.assign(ACTIONS,{
  retire:{tab:"career",icon:"🌅",name:"Retire",desc:"Hang it up. Royalties & legacy mode.",min:30,need:()=>!X().retired,fn(){X().retired=true;X().era="Classic";
    S.stats.happiness=clamp(S.stats.happiness+8);log("🌅 You announced retirement. Tributes flooded in. Catalogue keeps earning.")}},
  comeback:{tab:"career",icon:"🔁",name:"The comeback",desc:"Return from retirement. The world watches.",min:31,need:()=>X().retired,cost:()=>5000,fn(){const x=X();x.retired=false;x.comebacks++;x.era="Comeback";
-   gainFans(ri(10000,150000)+S.fans*.1);S.fame=clamp(S.fame+rnd(4,9));log("🔁 COMEBACK announced. Timeline in meltdown. Era: Comeback.")}},
+   gainFans(ri(10000,150000)+Math.round(Math.sqrt(Math.max(0,S.fans))*25));S.fame=clamp(S.fame+rnd(4,9));log("🔁 COMEBACK announced. Timeline in meltdown. Era: Comeback.")}},
  fanWar:{tab:"social",icon:"⚔️",name:"Fan war",desc:"Your army vs a rival's. Loyalty or chaos.",min:14,need:()=>S.fans>=1000,fn(){const x=X();x.fanWars++;
-   if(Math.random()<.5+S.fame/250){gainFans(Math.round(S.fans*rnd(.03,.1)));log("⚔️ Your fan army won the timeline war. Loyalty deepened.")}
+   if(Math.random()<.5+S.fame/250){gainFans(Math.round(Math.sqrt(Math.max(0,S.fans))*rnd(10,30)));log("⚔️ Your fan army won the timeline war. Loyalty deepened.")}
    else{x.scandalRisk+=2;S.fans=Math.round(S.fans*.97);log("⚔️ Fan war turned ugly. Brands noticed. Scandal risk up.")}}},
- fanCult:{tab:"social",icon:"🛸",name:"Fan community ritual",desc:"Listening parties & lore drops for die-hards.",min:14,need:()=>S.fans>=5000,cost:()=>1000,fn(){gainFans(Math.round(S.fans*rnd(.02,.07)));
+ fanCult:{tab:"social",icon:"🛸",name:"Fan community ritual",desc:"Listening parties & lore drops for die-hards.",min:14,need:()=>S.fans>=5000,cost:()=>1000,fn(){gainFans(Math.round(Math.sqrt(Math.max(0,S.fans))*rnd(8,24)));
    S.stats.happiness=clamp(S.stats.happiness+4);addComment("The listening party felt like a family reunion 🛸");
    log("🛸 Die-hard community night. Your fans would follow you into any era.")}},
  religion:{tab:"social",icon:"🕊️",name:"Faith / community",desc:"Join or support a faith community. Grounding.",min:12,fn(){const x=X();x.religion=x.religion||pick(["Community church","Mosque community","Temple community","Meditation circle","Ancestor honouring"]);
@@ -191,7 +191,7 @@ Object.assign(ACTIONS,{
    gainFans(S.fame*40);log("🏰 Keys to the "+S.assets[S.assets.length-1].name.toLowerCase()+": "+fmt$(price)+". Mama, we made it.")}},
  crypto:{tab:"assets",icon:"🪙",name:"Crypto trading",desc:"Buy/sell volatile coins. Not financial advice.",min:18,fn(){cryptoMenu()}},
  nftDrop:{tab:"assets",icon:"🖼️",name:"NFT / digital drop",desc:"Digital collectibles for fans. Hype-dependent.",min:16,need:()=>S.fans>=5000,cost:()=>2000,fn(){const x=X();x.nfts++;
-   const m=Math.round((S.fans*rnd(.05,.6))*rnd(.4,2));S.cash+=m;
+   const m=Math.round(Math.sqrt(Math.max(0,S.fans))*rnd(30,140)*rnd(.4,2));S.cash+=m;
    if(Math.random()<.25){x.scandalRisk+=1;log("🖼️ NFT drop earned "+fmt$(m)+" but fans debated it loudly.")}
    else log("🖼️ Digital drop sold out: +"+fmt$(m)+".")}},
  streamFarm:{tab:"music",icon:"🤖",name:"Stream farm (risky)",desc:"Fake streams. Fast numbers, ban/prison risk.",min:16,need:()=>catalogueSize()>=1,cost:()=>3000,fn(){const x=X();x.streamFarm++;
@@ -293,9 +293,9 @@ function worldTourMenu(){window._cities=CITIES;
 function confirmWorldTour(){const picks=$$(".city-check").filter(c=>c.checked).slice(0,6).map(c=>CITIES[+c.value]);
  if(!picks.length){toast("Pick at least one city");return}
  const cost=picks.length*(4000+S.fame*220);if(!pay(cost)){toast("Tour costs "+fmt$(cost));return}
- const x=X();const gross=Math.round(picks.length*(S.fame*S.fame*38+S.fans*.5)*rnd(.7,1.6)*x.tourBoost*(x.team.manager?1.2:1));
+ const x=X();const gross=Math.round(picks.length*(S.fame*S.fame*22+Math.sqrt(Math.max(0,S.fans))*220)*rnd(.7,1.6)*x.tourBoost*(x.team.manager?1.2:1));
  S.cash+=gross;S.tours++;picks.forEach(c=>{if(!x.tourStamps.includes(c))x.tourStamps.push(c)});
- const n=Math.round(S.fans*rnd(.06,.22)+picks.length*ri(1000,9000));gainFans(n);S.fame=clamp(S.fame+rnd(2,6));
+ const n=Math.round(Math.sqrt(Math.max(0,S.fans))*rnd(20,60)+picks.length*ri(1000,9000));gainFans(n);S.fame=clamp(S.fame+rnd(2,6));
  S.stats.health=clamp(S.stats.health-rnd(2,6)*(x.team.security?.6:1));
  log("🌍 World tour ("+picks.join(" → ")+"): "+fmt$(gross)+" gross, +"+fmtN(n)+" fans. Stamps: "+x.tourStamps.length+"/16.");
  closeModal();confetti();jingle([659,880,1175]);checkProgress();save();render()}

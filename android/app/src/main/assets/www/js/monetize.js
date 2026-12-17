@@ -20,10 +20,10 @@ function shareUrl(medium){return siteUrl()+"?ref="+encodeURIComponent(refCode())
   "&utm_source="+(medium||"share")+"&utm_medium=viral&utm_campaign=alien-season"}
 const SHARE_TEXT="👽 Alien Season — a free offline music life sim. Live a whole life, make hits, build a fanbase, become a legend. Play free:";
 function products(){const base=(typeof STORE_ITEMS!=="undefined")?STORE_ITEMS:[
-  {key:"premiumPass",icon:"👑",name:"Premium Pass",price:"$4.99",desc:"125⚡ max energy, exclusive traits, no ads. One-time."},
-  {key:"seasonPass",icon:"🎟️",name:"Season Pass",price:"$3.99",desc:"Premium track of the seasonal pass: extra rewards each season."},
-  {key:"removeAds",icon:"🚫",name:"Remove Ads",price:"$2.99",desc:"Clean, uninterrupted life."},
-  {key:"supporterPack",icon:"💜",name:"Supporter Pack",price:"$9.99",desc:"Cosmetics + name in credits. Funds development."}];
+  {key:"premiumPass",icon:"👑",name:"Premium Pass",price:"$4.99",desc:"125⚡ max energy (100 free). One-time."},
+  {key:"seasonPass",icon:"🎟️",name:"Season Pass",price:"$3.99",desc:"Premium track: +50% cash bonus when you claim seasonal challenges."},
+  {key:"removeAds",icon:"🚫",name:"Remove Ads",price:"$2.99",desc:"No ads run today; removes them if ads launch."},
+  {key:"supporterPack",icon:"💜",name:"Supporter Pack",price:"$9.99",desc:"Funds development. Cosmetics/credits planned, not in game yet."}];
   const prices=CFG().prices||{};
   return base.map(p=>({...p,price:prices[p.key]||p.price,
     live:!!((CFG().checkout||{})[p.key]),

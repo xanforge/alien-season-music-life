@@ -311,13 +311,13 @@ function chooseStory(i){const cur=currentChapter();if(!cur||!cur.unlocked)return
 /* ================= STORE / ENTITLEMENTS (honest scaffolding) ================= */
 const STORE_ITEMS=[
  {key:"premiumPass",icon:"👑",name:"Premium Pass",price:"$4.99",
-  desc:"125⚡ max energy, exclusive traits, no ads. One-time."},
+  desc:"125⚡ max energy (100 free). One-time."},
  {key:"seasonPass",icon:"🎟️",name:"Season Pass",price:"$3.99",
-  desc:"Premium track of the seasonal pass: extra rewards each season."},
+  desc:"Premium track: +50% cash bonus when you claim seasonal challenges."},
  {key:"removeAds",icon:"🚫",name:"Remove Ads",price:"$2.99",
   desc:"Clean, uninterrupted life. (No ads run until a network approves.)"},
  {key:"supporterPack",icon:"💜",name:"Supporter Pack",price:"$9.99",
-  desc:"Cosmetics + name in credits. Funds development."}];
+  desc:"Funds development. Cosmetics/credits planned, not in game yet."}];
 function storeCfg(){return window.ALIEN_SEASON_CONFIG||{checkout:{},ads:{}}}
 function entitlements(){const st=V6().store;
  const saved=prefs.entitlements||{};
@@ -895,8 +895,8 @@ function claimSeason(id){const ev=SEASON_EVENTS.find(e=>e.id===id);if(!ev)return
 function seasonPassTiers(){const pts=seasonState().points;
  return[10,30,60,100,150].map((need,i)=>({tier:i+1,need,
   free:pts>=need,premium:hasEntitlement("seasonPass")&&pts>=need,
-  reward:"$"+fmtN(2000*(i+1))+" free track"+(hasEntitlement("seasonPass")?
-   " + premium bonus":" · premium track locked (Season Pass coming soon)")}))}
+  reward:"Milestone badge — no cash, just proof you ran the season"+(hasEntitlement("seasonPass")?
+   " · Season Pass bonus applies on challenge claims":" · Season Pass adds +50% on challenge claims (coming soon)")}))}
 function seasonMenu(){const m=currentMonth(),s=seasonState();
  const rows=SEASON_EVENTS.map(ev=>{const key=ev.id+"-"+S.year;
   const claimed=!!s.claimed[key],active=ev.month===m;
@@ -960,12 +960,12 @@ QUESTS.push(
 /* ================= WEEKLY / YEARLY HOOKS ================= */
 function labelWeekly(){const l=labelState();if(!l.roster.length)return 0;
  let total=0;
- l.roster.forEach(e=>{const streams=Math.round((e.fans*.02+e.fame*900)*rnd(.6,1.5));
+ l.roster.forEach(e=>{const streams=Math.round((Math.sqrt(Math.max(0,e.fans))*22+e.fame*220)*rnd(.6,1.5));
   const rate=typeof blendedStreamRate==="function"?blendedStreamRate():.002;
   const gross=Math.round(streams*rate);
   const cut=Math.round(gross*.3*(X().modCashMult||1));
   e.earned+=cut;total+=cut;
-  e.fans=Math.round(e.fans*rnd(.995,1.02));e.fame=clamp(e.fame+rnd(-.3,.5))});
+  e.fans=Math.round(e.fans*rnd(.992,1.008));e.fame=clamp(e.fame+rnd(-.3,.5))});
  if(total>0){l.earned+=total;S.cash+=total}
  return total}
 function v6Weekly(review){if(!S)return;V6();

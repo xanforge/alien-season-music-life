@@ -18,7 +18,7 @@ function studioHTML(){
       (r.chart?"<span class='badge'>#"+r.chart+"</span>":"")+"</li>").join("")+"</ul></section>"
     :"<div class='empty-dashed'>No released music yet.<br>Create a track to get started.</div>")+
   "<section class='card'><h3>🎙️ Create & train</h3><div class='actions'>"+
-    "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Write a song</b><span>Single: title, promo, collab.</span><em>"+fmt$(600)+" · ⚡18 · age 12+</em></button>"+
+    "<button class='action' onclick=\"releaseSetup('single')\"><b>🎵 Write a song</b><span>Single: title, promo, collab.</span><em>"+singlePriceLabel()+"</em></button>"+
     "<button class='action' onclick=\"releaseSetup('album')\"><b>💿 Create a project</b><span>Album: bigger streams, legacy.</span><em>"+fmt$(2500+S.studioLevel*800)+" · ⚡35 · 1/year</em></button>"+
     "<button class='action' onclick=\"rosterMenu('All')\"><b>🤝 Features</b><span>Fictional roster, Bedroom → Iconic.</span><em>"+MLS().featuresDone+" done</em></button>"+
     "<button class='action' onclick='promo()'><b>📣 Promo campaign</b><span>Playlists, radio, ads.</span><em>"+fmt$(500+S.fame*120)+" · ⚡12</em></button>"+
@@ -28,7 +28,7 @@ function studioHTML(){
 }
 function studioMenu(){
   showModal("<h2>➕ Create</h2><div class='sheet-menu'>"+
-  [["🎵","Write a Song","Release a single with promo & collabs","closeModal();releaseSetup('single')"],
+  [["🎵","Write a Song","First single free · then $600 · 1 per 4 weeks","closeModal();releaseSetup('single')"],
    ["💿","Create a Project","Album, mixtape or deluxe wave","closeModal();releaseSetup('album')"],
    ["🤝","Request a Feature","264 artists · 32 genres · Bedroom → Iconic","rosterMenu('All')"],
    ["🎤","Skills","Voice, writing, production, stage","closeModal();tab='studio';render()"],
@@ -233,10 +233,10 @@ function settingsPanelHTML(key){
     const item=(k,t,d,p)=>"<div class='shop-item'><b>"+t+"</b><p class='fine' style='text-align:left'>"+d+"</p><div class='price'>"+p+"</div>"+
       "<button class='primary' style='width:100%;margin-top:8px' onclick=\"buyItem('"+k+"')\">"+(cfg.checkout[k]?"Buy":"Join waitlist")+"</button></div>";
     return back+"<section class='card'><h3>👑 Memberships</h3><p class='fine' style='text-align:left'>Current: <b>"+(S.premium?"Premium":"Free tier")+"</b>. Checkout activates only when real payment links are configured — no fake purchases.</p>"+
-      "<div class='shop-grid'>"+item("premiumPass","Premium Pass","More energy, exclusive traits, no ads.","$4.99")+
-      item("removeAds","Remove Ads","Clean, uninterrupted life.","$2.99")+
-      item("supporterPack","Supporter Pack","Cosmetics + credits. Fund development.","$9.99")+
-      item("seasonPass","Season Pass","Premium seasonal track: bonus rewards.","$3.99")+"</div>"+
+      "<div class='shop-grid'>"+item("premiumPass","Premium Pass","125⚡ max energy (100 free). One-time.","$4.99")+
+      item("removeAds","Remove Ads","No ads run today; removes them if ads launch.","$2.99")+
+      item("supporterPack","Supporter Pack","Fund development. Cosmetics/credits planned, not in game yet.","$9.99")+
+      item("seasonPass","Season Pass","Premium track: +50% cash bonus on seasonal challenge claims.","$3.99")+"</div>"+
       "<div class='actions' style='margin-top:12px'>"+
       "<button class='action' onclick='storeMenu()'><b>🛍️ Full store</b><span>Entitlements & waitlist.</span><em>v6</em></button>"+
       "<button class='action' onclick='restorePurchases()'><b>↩️ Restore purchases</b><span>Activate what you bought.</span><em>Honest</em></button>"+
@@ -285,7 +285,7 @@ function helpMenu(){
 /* ---------- Engine wrappers: energy, cooldowns, destiny, render ---------- */
 const COOLDOWNS={gig:3,tour:20,worldTour:26,festival:20,merch:6,brandDeal:6,syncDeal:6,podcast:4,tvShow:8,
   movieRole:20,voiceAct:8,viralStunt:6,fanWar:8,streamFarm:8,nftDrop:8,mixtape:6,deluxe:10,ghostwrite:4,
-  prodCredit:4,dissTrack:6,lyricBattle:3,studioRhythm:2,featureRoster:2,jobHunt:8,workHard:8,invest:4,crypto:2};
+  prodCredit:4,dissTrack:6,lyricBattle:3,studioRhythm:2,featureRoster:2,jobHunt:8,workHard:8,invest:4,crypto:2,royaltyAudit:12};
 const _mlsDoAction=doAction;
 doAction=function(key){
   if(!S||!ACTIONS[key])return _mlsDoAction(key);
@@ -297,7 +297,7 @@ doAction=function(key){
   const ec=energyCost(key);
   if(S.energy<ec){toast("⚡ "+ACTIONS[key].name+" needs "+ec+" energy — you have "+S.energy+". Finish Next Week to refill to "+maxEnergy()+".");return}
   const before=S.energy,journalBefore=S.journal.length;
-  const snap={stats:{...S.stats},skills:{...S.skills},fame:S.fame};
+  const snap={stats:{...S.stats},skills:{...S.skills},fame:S.fame,fans:S.fans,followers:S.followers};
   const reps=m.reps[key]||0;
   _mlsDoAction(key);
   const spent=before-S.energy;MLS().energy=S.energy;
@@ -310,6 +310,9 @@ doAction=function(key){
       ["stats","skills"].forEach(g=>{for(const k in snap[g]){
         const d=S[g][k]-snap[g][k];if(d>0)S[g][k]=clamp(snap[g][k]+d*f)}});
       if(S.fame>snap.fame)S.fame=clamp(snap.fame+(S.fame-snap.fame)*f);
+      /* fan gains from repeat grinding diminish too, not just skills */
+      if(S.fans>snap.fans)S.fans=Math.round(snap.fans+(S.fans-snap.fans)*f);
+      if(S.followers>snap.followers)S.followers=Math.round(snap.followers+(S.followers-snap.followers)*f);
     }
     save();render();
   }
@@ -336,7 +339,7 @@ release=function(type,opts){
       rec.streams+=extraStreams;rec.earned=net;rec.collab=pf.name;
       rec.quality=clamp(rec.quality+Math.round(boost*10));
       if(rec.chart>1&&boost>=.55)rec.chart=Math.max(1,Math.round(rec.chart*.6));
-      const cross=a?Math.round(a.fans*(.004+boost*.01)):0;
+      const cross=a?Math.round(Math.sqrt(Math.max(0,a.fans))*(4+boost*10)):0;
       if(cross)gainFans(cross);
       if(a){a.bond=clamp(a.bond+6);a.features++;a.fans=Math.round(a.fans*1.01)}
       m.featuresDone++;
@@ -499,6 +502,14 @@ function applyOrigin(){
     S.fans+=300;S.followers+=380;m.buzz=52}
   else if(o==="bedroom"){S.skills.production=clamp(S.skills.production+12);S.skills.writing=clamp(S.skills.writing+8);m.buzz=48}
 }
+function applyDifficulty(){
+  const m=MLS();
+  if(createState.difficulty==="extreme"){S.cash=Math.min(S.cash,100);m.buzz=clamp(m.buzz-14);
+    S.stats.health=clamp(S.stats.health-5)}
+  if(createState.difficulty==="easy")S.cash+=1500;
+  /* Every origin/difficulty can afford the first single: its base cost is
+     quest-funded ($0); promo/collab remain optional paid extras. */
+}
 const _mlsStartLife=startLife;
 startLife=function(){
   const fanbase=(($("#fanbaseInput")||{}).value||"").trim();
@@ -520,9 +531,7 @@ startLife=function(){
   m.startAge=startAge;m.photo=createState.photo||"";
   m.roster=fullRoster();m.rosterYear=startYear;m._rosterTickYear=startYear;
   applyOrigin();
-  if(createState.difficulty==="extreme"){S.cash=Math.min(S.cash,100);m.buzz=clamp(m.buzz-14);
-    S.stats.health=clamp(S.stats.health-5)}
-  if(createState.difficulty==="easy")S.cash+=1500;
+  applyDifficulty();
   S.journal=[];
   log("🎙️ "+S.stage+" enters the industry in "+S.town+", "+startYear+", age "+startAge+". Origin: "+
     (ORIGINS.find(o=>o.id===m.origin)||{}).name+". Destiny: "+(DESTINIES.find(d=>d.id===m.destiny)||{}).name+".");
@@ -592,7 +601,7 @@ function wireCreation(){
     const dice=$("#diceBtn");
     if(dice)dice.addEventListener("click",()=>{
       const rn=$("#randomNameBtn");if(rn)rn.click&&rn.click();
-      const g=$("#genreInput");if(g)g.value=pick(GENRES.concat(["Alt"]));
+      const g=$("#genreInput");if(g)g.value=pick(GENRES);
       const t=$("#townInput");if(t)t.value=pick(TOWNS);
       const tr=$("#traitInput");if(tr)tr.value=pick(["voice","pen","hustle","charisma","producer"]);
       const o=pick(ORIGINS);createState.origin=o.id;
@@ -685,4 +694,4 @@ wireCreation();
 Object.assign(window,{nextWeek,simulateMonth,showWeekReview,reviewGo,closeReview,openInbox,openMail,
   acceptMailFeature,acceptMailInterview,claimMailPlaylist,declineMail,rosterMenu,rosterGenre,rosterSearch,artistCard,requestFeature,
   studioMenu,vaultMenu,worldPanel,openApp,openNews,togglePauseNotifs,toggleSound4,mainMenu,helpMenu,
-  destinySheet,pickDestiny,gotoStep,MLS,tierFor,playerRank,startLife,doAction,release,promo,ENERGY_COSTS,RELEASE_ENERGY,PROMO_ENERGY,syncEnergy,energyCost});
+  destinySheet,pickDestiny,gotoStep,MLS,tierFor,playerRank,startLife,doAction,release,promo,ENERGY_COSTS,RELEASE_ENERGY,PROMO_ENERGY,syncEnergy,energyCost,applyOrigin,applyDifficulty,createState});

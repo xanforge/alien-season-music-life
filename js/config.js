@@ -9,15 +9,15 @@
 // Full step-by-step: docs/MONETIZATION.md
 // ============================================================
 window.ALIEN_SEASON_CONFIG = {
-  version: "6.1.0",
+  version: "6.4.0",
   siteUrl: "https://alien-season.vercel.app/",
 
   // 1) CHECKOUT LINKS — create one payment link per product, e.g.
   //    Paystack Payment Pages / Flutterwave Payment Links /
   //    Stripe Payment Links / Gumroad. Paste the public URL.
   checkout: {
-    premiumPass: "",   // $4.99 one-time: 125⚡ max energy, exclusive traits, no ads
-    seasonPass: "",    // $3.99 seasonal premium track
+    premiumPass: "",   // $4.99 one-time: 125⚡ max energy (100 free) — the whole benefit
+    seasonPass: "",    // $3.99: +50% cash bonus on seasonal challenge claims
     removeAds: "",     // $2.99
     supporterPack: ""  // $9.99 cosmetics + name in credits
   },

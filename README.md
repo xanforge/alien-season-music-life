@@ -18,6 +18,67 @@ name to the next generation.
 
 ## Features
 
+### v6.3.0 — Mod Packs expansion (all free)
+- **23 playable packs, stackable across categories** (one Era + one City +
+  one Genre + one Story, plus any Gameplay packs and cosmetics; picking a
+  new pack replaces the old one *within* its category): Era (90s Boom Bap,
+  Blog Era, SoundCloud Era, Afrobeats-Fusion — trend lock + fresh-career
+  start year), City (Lagos, Warri/Delta, London, Atlanta, Toronto — real
+  hometown + weekly economics), Genre (Drill, Alté, Gospel Rap, Amapiano
+  Crossover, Hyperpop — real genre + Beat Lab groove), Story (Prison Arc,
+  Label War, Viral Dance, Award-Show Snub, Comeback — 4-stage arcs over
+  multiple weeks), Gameplay (Hard Mode, Manager Mode, Label Boss Mode,
+  Speedrun: 52 Weeks with timer/score/win-lose/share).
+- Every pack changes stream/fan/cost economics (stack-clamped so the
+  v6.2.1 balance bands hold), has 2+ unique choice events (story packs:
+  4 stages) and flavour. Mods screen from Home/World/Settings cards or
+  Social → Mod Packs v6.3. Persisted in `S.v63`; old saves migrate silently.
+- **Custom creators**: custom genre pack (name, clamped stream/fan/cost
+  multipliers, beat family, flavour + fan lines), custom artist (joins the
+  fictional roster) and custom event (clamped effects) — each shareable via
+  checksum codes (`AS63G/AS63A/AS63E…`), re-validated and re-clamped on
+  import; tampered codes are rejected. No code ever runs.
+- **Cosmetics (free)**: 6 cover styles, 8 avatar outfits, 5 studio themes,
+  5 UI skins including **BX Blackout**, plus soundtrack unlocks tied to
+  milestones (Gold Record, 16 Bars streak/Shadow era, first release, 10K
+  fans, story completion, Speedrun win) linking the existing soundtrack.
+- Packs are free — no fake paid packs; monetization config stays honestly
+  empty. Full pack/conflict/economics reference: `docs/MODS.md`.
+
+### v6.2.1 — Balance & truth patch
+- **No more exponential economy**: release reach / stream→fan
+  conversion scale sub-linearly, catalogue tails decay from each
+  record's debut spike with a hard cap, fan churn grows with size,
+  and the fame floor from fans is capped. A seeded casual-sim
+  regression test keeps year-1/year-5 fans and cash in sane bands.
+- **Singles**: one every 4 weeks (visible cooldown + price); the
+  **first single is quest-funded ($0)** on every origin/difficulty.
+- **Truth in copy**: label offers state your artist royalty %,
+  Premium is exactly 125⚡ max energy (100 free), season-pass tiers
+  promise no unclaimable dollars (real benefit: +50% cash on
+  seasonal challenge claims), Alt is a playable genre, corrupted
+  prefs can't crash startup, and the old-save energy rescale is
+  one-time only. Old saves migrate silently.
+
+### v6.2.0 — First Week / Dev-to-Artist (retention + reach)
+- **First-week goals checklist** on Home: record a demo, release a record,
+  gain 100 fans, finish a week — with progress bars, a clear first-action
+  hint, and a dismiss button. Persisted in the save; veteran saves
+  (8+ weeks in) migrate silently without the nag.
+- **Dev-to-artist content**: **Daily 16 Bars** (⚡7, weekly streak with
+  3/7/14/30-week milestones), **Open Verse collab** (⚡12, roster partner,
+  4-week cooldown), and the **Static In My Shadow era** story beat (⚡9,
+  three ways through) — all integrated into the existing action/energy
+  system, with new achievements + quests.
+- **Week in Review share card**: screenshot-friendly BX card (artist,
+  week stats, top record, streak, itch + `/links` URLs) with Web Share
+  API and copy-text fallback. No external libraries.
+- **QoL/accessibility**: 44px+ tap targets (small buttons, carousel dots,
+  modal close, soundtrack links), brighter small-text contrast, and
+  clearer stat feedback (value + Low/Building/Strong/Elite + meter ARIA).
+- Old saves migrate silently; soundtrack card, Gold Record Easter egg and
+  `/links` unchanged. Checkout/ads config still honestly empty.
+
 ### v6.1 — Monetization & growth layer (zero-spend, honest)
 - **Landing/supporter section** on the create screen (Premium $4.99 /
   Season $3.99 / Remove Ads $2.99 / Supporter $9.99), **waitlist email
@@ -178,6 +239,15 @@ name to the next generation.
 - Monetization-ready: Premium Pass / Remove Ads / Supporter Pack checkout
   links + rewarded-ads hooks in `js/config.js` (empty = "coming soon",
   never fake purchases)
+
+### Soundtrack & links
+- **Soundtrack — Blxkhearted Xvn** card in Settings (and on the create
+  screen): *Alien* + *Static In My Shadow* on Audiomack/BandLab, external
+  links only — no bundled audio. Earning the existing **Gold Record**
+  achievement (first certification) unlocks a hidden lyric teaser from
+  *Alien*, persisted in the save (`flags.alienLyricUnlocked`).
+- **`/links`** (`links.html`): dark link page consolidating both tracks
+  (Audiomack/BandLab/TikTok), the game, SEV Radar download, and socials.
 
 ## Run locally
 
