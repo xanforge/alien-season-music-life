@@ -2,5 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://alien-season.vercel.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
 <url><loc>https://alien-season.vercel.app/privacy.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
-<url><loc>https://alien-season.vercel.app/links</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/links</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/wordplay</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/patience</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/read-a-room</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/realist</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/lyrical-heads</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/cold-world</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/15-minutes</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://alien-season.vercel.app/lyrics/awful-but-mine</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>
